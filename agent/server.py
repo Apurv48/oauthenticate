@@ -3,7 +3,8 @@ import collections, hmac, json, os, pathlib, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from .investigate import investigate, ROOT
 
-# Keep the documented name canonical while honoring the existing Vercel variable.\nACCESS_CODE = os.environ.get("ACCESS_CODE") or os.environ.get("Access", "")
+# Keep the documented name canonical while honoring the existing Vercel variable.
+ACCESS_CODE = os.environ.get("ACCESS_CODE") or os.environ.get("Access", "")
 SERVERLESS = bool(os.environ.get("VERCEL"))
 
 def unavailable(gateway_token=None):
