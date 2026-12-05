@@ -61,12 +61,10 @@ server: use Copy or Download to share them.
 
 ## How live generation works
 
-Server: Claude resolves the provider's official developer-docs host, then searches separately for OAuth app
-registration, review/verification, and policy changes. Weak results trigger targeted `site:<host>` searches. It
-fetches provider-owned pages (search snippets and third-party guides are only leads), probes public OAuth/MCP
-metadata, and submits a structured guide. At least one fetched OAuth setup page must have an exact quote that
-passes the program's check; a missing official source blocks publication. The serverless search budget is up to
-three searches and three fetched pages, with quote repair attempted only when the 48-second budget allows.
+Server: Gemini 2.5 Flash uses Google Search grounding to find provider docs, then the app fetches up to
+three official pages and checks quoted text before accepting the guide. It requires `GEMINI_API_KEY`; it does not
+use Vercel AI Gateway credits. The Vercel Hobby path targets a 48-second budget. Google documents free-tier
+model usage and Search grounding limits, and says free-tier content may be used to improve its products.
 
 Hosted page: the same idea using the viewer's Claude account plus the **Parallel Search** connector
 (Settings → Connectors). Without the connector it offers a draft from model memory, labelled unverified.
