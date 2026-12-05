@@ -3,7 +3,7 @@
 Look up an app, get a shareable guide to taking **your own** provider OAuth app from "works for me" to
 "works for my users": difficulty, hands-on effort, calendar wait, blockers, and which steps an agent can do.
 
-- Hosted page: https://claude.ai/artifact/GT1Lq7LEKdNFzimuo3uN1f (private until the owner shares it)
+- Hosted page: https://claude.ai/artifact/GT1Lq7LEKdNFzimuo3uN1f (private: the owner's current plan does not allow sharing it more widely, so use the repository to review)
 - Library: GitHub, Slack, Gmail, Zoom, LinkedIn, Reddit (`guides/*.json`)
 - Evidence log: [docs/VERIFICATION.md](docs/VERIFICATION.md)
 
