@@ -4,6 +4,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from .investigate import investigate, ROOT
 
 ACCESS_CODE = os.environ.get("ACCESS_CODE", "")
+SERVERLESS = bool(os.environ.get("VERCEL"))
+
+def unavailable():
+    """Why live generation is off, or None."""
+    if not os.environ.get("ANTHROPIC_API_KEY"): return "ANTHROPIC_API_KEY is not set on the server"
+    if SERVERLESS and not ACCESS_CODE: return "ACCESS_CODE is not set on the server (required on a public host, to protect your API credits)"
+    return None
 PER_HOUR = int(os.environ.get("MAX_PER_HOUR", "10"))
 recent, lock, running = collections.deque(), threading.Lock(), threading.Semaphore(2)
 
@@ -24,7 +31,7 @@ class H(BaseHTTPRequestHandler):
     def do_GET(self):
         path = self.path.split("?")[0]
         if path == "/": return self.send(200, (ROOT / "docs" / "index.html").read_bytes(), "text/html; charset=utf-8")
-        if path == "/api/health": return self.send(200, json.dumps({"live": bool(os.environ.get("ANTHROPIC_API_KEY")), "needs_code": bool(ACCESS_CODE)}).encode())
+        if path == "/api/health": return self.send(200, json.dumps({"live": not unavailable(), "reason": unavailable(), "needs_code": bool(ACCESS_CODE)}).encode())
         if path == "/api/guides": return self.send(200, json.dumps(all_guides()).encode())
         self.send(404, b'{"error":"not found"}')
     def do_POST(self):
@@ -36,6 +43,8 @@ class H(BaseHTTPRequestHandler):
             if not query: raise ValueError
         except Exception:
             return self.send(400, b'{"error":"send {\\"query\\": \\"app name or website\\"}"}')
+        if SERVERLESS and unavailable():
+            return self.send(503, json.dumps({"error": unavailable()}).encode())
         if ACCESS_CODE and not hmac.compare_digest(str(body.get("code", "")).encode(), ACCESS_CODE.encode()):
             return self.send(403, b'{"error":"wrong access code"}')
         with lock:
@@ -46,12 +55,20 @@ class H(BaseHTTPRequestHandler):
         if not running.acquire(blocking=False): return self.send(429, b'{"error":"two investigations already running; try again shortly"}')
         try:
             self.send_response(200); self.send_header("Content-Type", "application/x-ndjson"); self.send_header("Cache-Control", "no-store"); self.end_headers()
-            def line(o): self.wfile.write((json.dumps(o) + "\n").encode()); self.wfile.flush()
+            out, finished, t0 = threading.Lock(), threading.Event(), time.time()
+            def line(o):
+                with out: self.wfile.write((json.dumps(o) + "\n").encode()); self.wfile.flush()
+            def heartbeat():                        # one model call can run for minutes with nothing to report
+                while not finished.wait(15):
+                    try: line({"type": "progress", "message": f"Still working ({int(time.time() - t0)} s)"})
+                    except OSError: return
+            beat = threading.Thread(target=heartbeat, daemon=True); beat.start()
             try:
                 g = self.run(query, emit=lambda m: line({"type": "progress", "message": m}))
                 line({"type": "guide", "guide": g})
             except (BrokenPipeError, ConnectionResetError): pass
             except Exception as e: line({"type": "error", "message": str(e)[:500]})
+            finally: finished.set(); beat.join(timeout=2)
         finally: running.release()
 
 if __name__ == "__main__":

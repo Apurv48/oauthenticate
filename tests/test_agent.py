@@ -56,6 +56,20 @@ class Library(unittest.TestCase):
             for c in g["claims"]:
                 if c["basis"] in ("documented", "reported"): self.assertTrue(c["url"].startswith("https://") and c["quote"], f"{f.name} {c['id']}")
 
+class Vercel(unittest.TestCase):
+    def test_function_files_serve_and_require_code(self):
+        import importlib.util, urllib.error
+        from unittest import mock
+        spec = importlib.util.spec_from_file_location("fn", ROOT / "api" / "generate.py"); fn = importlib.util.module_from_spec(spec); spec.loader.exec_module(fn)
+        s = ThreadingHTTPServer(("127.0.0.1", 0), fn.handler); threading.Thread(target=s.serve_forever, daemon=True).start()
+        o = urllib.request.build_opener(urllib.request.ProxyHandler({})); base = f"http://127.0.0.1:{s.server_port}"
+        with mock.patch.object(server, "SERVERLESS", True), mock.patch.object(server, "ACCESS_CODE", ""), mock.patch.dict("os.environ", {"ANTHROPIC_API_KEY": "placeholder"}):
+            self.assertFalse(json.load(o.open(base + "/api/health"))["live"])
+            with self.assertRaises(urllib.error.HTTPError) as e: o.open(urllib.request.Request(base + "/api/generate", data=b'{"query":"Figma"}'))
+            self.assertEqual(e.exception.code, 503); e.exception.close()
+        self.assertGreaterEqual(len(json.load(o.open(base + "/api/guides"))), 6)
+        s.shutdown(); s.server_close()
+
 class Safety(unittest.TestCase):
     def test_probe_refuses_private(self):
         for u in ("https://127.0.0.1/x", "http://example.com/x", "https://169.254.169.254/"):

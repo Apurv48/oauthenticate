@@ -197,13 +197,13 @@ $('ask').onsubmit=e=>{e.preventDefault();const q=$('q').value.trim();if(!q)retur
  const hit=[...guides.values()].find(g=>g.slug===k||slugify(g.name)===k||g.slug===slugify(q));
  if(hit){open_(hit.slug);return}
  if(caps.server)run(q,viaServer);else if(caps.sample&&caps.mcp)run(q,viaConnector);else if(caps.sample)run(q,draft);
- else{$('log').hidden=false;$('log').replaceChildren(h('div',{},'Live investigation is not available in this view. Run the repository locally: python -m agent.investigate "'+q+'"'))}};
+ else{$('log').hidden=false;$('log').replaceChildren(h('div',{},$('mode').textContent+' To investigate on your own machine: python -m agent.investigate "'+q+'"'))}};
 async function boot(){
  render();
  if(window.claude?.use){const[sample,mcp,db,downloads,permissions]=await Promise.all(['sample','mcp','db','downloads','permissions'].map(n=>claude.use(n).catch(()=>null)));Object.assign(caps,{sample,mcp,db,permissions});dl=downloads;
   $('mode').textContent=sample&&mcp?`Library apps open instantly. Other apps are investigated live with Claude and the ${SEARCH} connector, using your Claude usage.`:sample?'Web investigation is not available in this view. New apps get a clearly marked draft from model memory.':'Library only in this view. Live investigation needs a signed-in Claude viewer or the repository server.';
   if(db)try{db.collection('guides').onSnapshot(s=>{for(const d of arr(s.docs)){try{const g=JSON.parse(d.data().json);if(g?.slug&&!SEED.guides.some(x=>x.slug===g.slug)&&g.verdict){g.claims=arr(g.claims);guides.set(g.slug,g)}}catch{}}render()},()=>{})}catch{}
- }else{try{const r=await fetch('api/health');const j=await r.json();if(j.live){caps.server=true;$('code').hidden=!j.needs_code;$('mode').textContent='Live investigation is on. Library apps open instantly; others are researched now.'}else $('mode').textContent='Server is running without an API key, so only the library is available.';
+ }else{try{const r=await fetch('api/health');const j=await r.json();if(j.live){caps.server=true;$('code').hidden=!j.needs_code;$('mode').textContent='Live investigation is on. Library apps open instantly; others are researched now.'}else $('mode').textContent='Live investigation is off: '+(j.reason||'no API key')+'. The library still works.';
    for(const g of await(await fetch('api/guides')).json())guides.set(g.slug,g);render()}catch{$('mode').textContent='Static copy: library only. Run the repository server for live investigation.'}}
 }
 boot();

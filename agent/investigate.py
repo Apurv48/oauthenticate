@@ -9,6 +9,10 @@ from .verify import verify_guide, shape_errors
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 MODEL = os.environ.get("ANTHROPIC_MODEL", "claude-sonnet-5-5")
 SPEC = (ROOT / "docs" / "GUIDE_SCHEMA.md").read_text()
+SERVERLESS = bool(os.environ.get("VERCEL"))     # 300 s limit and read-only disk (except /tmp)
+MAX_SEARCHES = int(os.environ.get("MAX_SEARCHES", "3" if SERVERLESS else "8"))
+MAX_FETCHES = int(os.environ.get("MAX_FETCHES", "4" if SERVERLESS else "12"))
+PAGE_TOKENS = int(os.environ.get("PAGE_TOKENS", "7000" if SERVERLESS else "12000"))
 
 SYSTEM = """You investigate what a developer must do to create an OAuth app with one provider and get it ready for
 THEIR users (the developer is building an AI agent). Method:
@@ -25,8 +29,8 @@ Also include "official_domains": the provider's own domains.
 """ + SPEC
 
 TOOLS = [
-    {"type": "web_search_20250305", "name": "web_search", "max_uses": 8},
-    {"type": "web_fetch_20250910", "name": "web_fetch", "max_uses": 12, "max_content_tokens": 12000},
+    {"type": "web_search_20250305", "name": "web_search", "max_uses": MAX_SEARCHES},
+    {"type": "web_fetch_20250910", "name": "web_fetch", "max_uses": MAX_FETCHES, "max_content_tokens": PAGE_TOKENS},
     {"name": "probe_oauth", "description": "Fetch the provider's public OAuth/MCP metadata documents. Read-only.",
      "input_schema": {"type": "object", "properties": {"domain": {"type": "string"}}, "required": ["domain"]}},
     {"name": "submit_guide", "description": "Submit the finished guide JSON object.",
@@ -71,6 +75,9 @@ def investigate(query: str, emit=print, api=call_api, prober=probe_mod.probe, ou
     today = datetime.date.today().isoformat()
     messages = [{"role": "user", "content": f"Today is {today}. Investigate this app (name or website): {query!r}"}]
     pages, observations, repaired, nudged = {}, [], False, False
+    if SERVERLESS:
+        messages[0]["content"] += " Time is limited: finish within about three minutes, skip anything non-essential, and keep the guide compact (at most 12 claims)."
+    started = time.time()
     emit(f"Starting investigation of {query}")
     for _ in range(24):
         res = api({"model": MODEL, "max_tokens": 16000, "system": SYSTEM, "tools": TOOLS, "messages": messages})
@@ -104,13 +111,13 @@ def investigate(query: str, emit=print, api=call_api, prober=probe_mod.probe, ou
                 if not errors:
                     report = verify_guide(g, pages)
                     emit(f"Evidence check: {report['passed']}/{report['checked']} quotes found in retrieved pages")
-                    if report["failed"] and not repaired:
+                    if report["failed"] and not repaired and not (SERVERLESS and time.time() - started > 180):
                         repaired, err = True, True
                         out = "These claims failed the quote check. Fetch the page or fix the quote, or mark them unverified, then resubmit the whole guide: " + json.dumps(report["failed"])
                     else:
                         g.update(investigated_at=today, method=f"live investigation by {MODEL} with web search and fetch; quotes machine-checked",
                                  tests=probe_mod.as_tests(observations) if observations else [])
-                        d = pathlib.Path(out_dir or ROOT / "guides" / "generated"); d.mkdir(parents=True, exist_ok=True)
+                        d = pathlib.Path(out_dir or ("/tmp/guides" if SERVERLESS else ROOT / "guides" / "generated")); d.mkdir(parents=True, exist_ok=True)
                         g["slug"] = slugify(g["slug"])
                         (d / f"{g['slug']}.json").write_text(json.dumps(g, indent=2))
                         emit("Guide ready")

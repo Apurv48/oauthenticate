@@ -48,6 +48,14 @@ Each live run costs API tokens plus web searches. Before exposing the server, se
 `MAX_PER_HOUR`. The `Dockerfile` runs it on any container host. `docs/index.html` is a static copy of the library
 that GitHub Pages can serve (no live generation there).
 
+## Deploy on Vercel
+
+Import the repository with **Root Directory** left at the repository root, then add two environment variables
+and redeploy: `ANTHROPIC_API_KEY` (an API key with credits; web search enabled) and `ACCESS_CODE` (any
+password; visitors type it before generating). `https://<your-app>.vercel.app/api/health` should say `"live": true`.
+Functions stop at 300 s on the Hobby plan, so runs there read fewer pages. Generated guides are not kept on the
+server: use Copy or Download to share them.
+
 ## How live generation works
 
 Server: Claude searches and fetches official docs, probes public OAuth/MCP metadata, submits a structured guide;
