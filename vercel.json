@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "",
+  "outputDirectory": "docs",
+  "functions": {
+    "api/*.py": { "maxDuration": 300, "includeFiles": "{agent,guides,docs}/**" }
+  }
+}
+
