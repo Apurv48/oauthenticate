@@ -1,0 +1,60 @@
+"""Web app with live generation.  ANTHROPIC_API_KEY=... python -m agent.server  ->  http://localhost:8000"""
+import collections, hmac, json, os, pathlib, threading, time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from .investigate import investigate, ROOT
+
+ACCESS_CODE = os.environ.get("ACCESS_CODE", "")
+PER_HOUR = int(os.environ.get("MAX_PER_HOUR", "10"))
+recent, lock, running = collections.deque(), threading.Lock(), threading.Semaphore(2)
+
+def all_guides():
+    out = {}
+    for d in (ROOT / "guides", ROOT / "guides" / "generated"):
+        for f in sorted(d.glob("*.json")):
+            try: out.setdefault(f.stem, json.loads(f.read_text()))
+            except ValueError: pass
+    return list(out.values())
+
+class H(BaseHTTPRequestHandler):
+    run = staticmethod(investigate)
+    def log_message(self, *a): pass
+    def send(self, code, body, ctype="application/json"):
+        self.send_response(code); self.send_header("Content-Type", ctype); self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
+    def do_GET(self):
+        path = self.path.split("?")[0]
+        if path == "/": return self.send(200, (ROOT / "docs" / "index.html").read_bytes(), "text/html; charset=utf-8")
+        if path == "/api/health": return self.send(200, json.dumps({"live": bool(os.environ.get("ANTHROPIC_API_KEY")), "needs_code": bool(ACCESS_CODE)}).encode())
+        if path == "/api/guides": return self.send(200, json.dumps(all_guides()).encode())
+        self.send(404, b'{"error":"not found"}')
+    def do_POST(self):
+        if self.path != "/api/generate": return self.send(404, b'{"error":"not found"}')
+        try:
+            n = int(self.headers.get("Content-Length", 0))
+            if not 0 < n < 4000: raise ValueError
+            body = json.loads(self.rfile.read(n)); query = str(body["query"]).strip()
+            if not query: raise ValueError
+        except Exception:
+            return self.send(400, b'{"error":"send {\\"query\\": \\"app name or website\\"}"}')
+        if ACCESS_CODE and not hmac.compare_digest(str(body.get("code", "")).encode(), ACCESS_CODE.encode()):
+            return self.send(403, b'{"error":"wrong access code"}')
+        with lock:
+            now = time.time()
+            while recent and now - recent[0] > 3600: recent.popleft()
+            if len(recent) >= PER_HOUR: return self.send(429, b'{"error":"hourly generation limit reached"}')
+            recent.append(now)
+        if not running.acquire(blocking=False): return self.send(429, b'{"error":"two investigations already running; try again shortly"}')
+        try:
+            self.send_response(200); self.send_header("Content-Type", "application/x-ndjson"); self.send_header("Cache-Control", "no-store"); self.end_headers()
+            def line(o): self.wfile.write((json.dumps(o) + "\n").encode()); self.wfile.flush()
+            try:
+                g = self.run(query, emit=lambda m: line({"type": "progress", "message": m}))
+                line({"type": "guide", "guide": g})
+            except (BrokenPipeError, ConnectionResetError): pass
+            except Exception as e: line({"type": "error", "message": str(e)[:500]})
+        finally: running.release()
+
+if __name__ == "__main__":
+    port = int(os.environ.get("PORT", "8000"))
+    print(f"http://localhost:{port}  (live generation {'on' if os.environ.get('ANTHROPIC_API_KEY') else 'off: no ANTHROPIC_API_KEY'})")
+    ThreadingHTTPServer(("0.0.0.0", port), H).serve_forever()

@@ -1,0 +1,125 @@
+{
+  "slug": "reddit",
+  "name": "Reddit",
+  "website": "https://www.reddit.com",
+  "developer_portal": "https://www.reddit.com/prefs/apps",
+  "verdict": {
+    "level": "gated",
+    "headline": "Plan on asking Reddit for approval before you can even create a new app; we could not read Reddit's own policy page, so confirm this first.",
+    "who_can_connect_without_review": "Probably nobody through a newly created app.",
+    "hands_on": "1-2 h to write a request (estimate)",
+    "calendar_wait": "unknown",
+    "cost": "unknown for commercial use",
+    "confidence": "low"
+  },
+  "own_app_advice": "Do not put Reddit on a launch-critical path. If an integration platform offers a managed Reddit app, ask them what use it is approved for.",
+  "milestones": [
+    {
+      "title": "Get permission",
+      "unlocks": "the right to create an app",
+      "hands_on": "1-2 h (estimate)",
+      "wait": "unknown",
+      "optional": false,
+      "steps": [
+        {
+          "title": "Read Reddit's Responsible Builder Policy yourself",
+          "detail": "Our tools could not retrieve it. Treat everything below as second-hand until you have.",
+          "actor": "you",
+          "claims": [
+            "r2"
+          ]
+        },
+        {
+          "title": "Draft the access request",
+          "detail": "State who you are, subreddits and endpoints, expected volume, whether use is commercial, how data is stored and deleted, and whether any model sees or trains on it.",
+          "actor": "agent",
+          "claims": []
+        },
+        {
+          "title": "Submit and wait",
+          "detail": "Use the request route linked from Reddit's policy page.",
+          "actor": "you",
+          "claims": [
+            "r2"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Build after approval",
+      "unlocks": "depends on what Reddit grants",
+      "hands_on": "half a day (estimate)",
+      "wait": "none",
+      "optional": false,
+      "steps": [
+        {
+          "title": "Create the app and implement OAuth",
+          "detail": "Web app type with exact redirect URI; descriptive User-Agent; honour rate-limit headers.",
+          "actor": "agent",
+          "claims": []
+        }
+      ]
+    }
+  ],
+  "requirements": [
+    {
+      "item": "Manual approval before creating a new app",
+      "needed_for": "everything",
+      "claims": [
+        "r1",
+        "r2"
+      ]
+    }
+  ],
+  "gotchas": [
+    {
+      "title": "Old tutorials are wrong",
+      "detail": "Guides that say 'create a script app in two minutes' predate the reported November 2025 change.",
+      "claims": [
+        "r1"
+      ]
+    }
+  ],
+  "blockers": [
+    {
+      "symptom": "App creation is refused or shows a policy notice",
+      "what_to_do": "This matches the reported gate. Submit the access request rather than creating more accounts.",
+      "email": {
+        "to": "the API access request route linked from Reddit's Responsible Builder Policy",
+        "subject": "API access request: <PRODUCT>",
+        "body": "We are <COMPANY>. Our product lets a Reddit user connect their own account so an assistant can <ACTIONS>. Endpoints/scopes: <LIST>. Expected volume: <N> users, <M> requests/day. Commercial: <yes/no>. Storage and deletion: <DESCRIBE>. We do not use Reddit data to train models. Please tell us what approval or agreement applies."
+      }
+    }
+  ],
+  "claims": [
+    {
+      "id": "r1",
+      "text": "Self-service API access was closed in November 2025.",
+      "basis": "reported",
+      "url": "https://docs.n8n.io/integrations/builtin/credentials/reddit.md",
+      "quote": "Reddit closed self-service access to their public data API in November 2025.",
+      "note": "Third-party integration docs (n8n), not Reddit."
+    },
+    {
+      "id": "r2",
+      "text": "Manual approval is required before creating new apps.",
+      "basis": "reported",
+      "url": "https://docs.n8n.io/integrations/builtin/credentials/reddit.md",
+      "quote": "Now, Reddit require manual approval before you can create new apps.",
+      "note": "Official Reddit page did not surface in search and a domain-restricted search was rejected by the tool."
+    }
+  ],
+  "unknowns": [
+    "Official policy text, approval criteria and wait time.",
+    "Commercial pricing and rate limits.",
+    "Whether existing apps are affected."
+  ],
+  "tests": [
+    {
+      "what": "Tried to locate Reddit's own policy page with web search, including a search restricted to Reddit's help domains.",
+      "result": "No official page surfaced; the restricted search was rejected. We did not try to get around this."
+    }
+  ],
+  "investigated_at": "2026-12-05",
+  "method": "web search + page fetch by a Claude agent session"
+}

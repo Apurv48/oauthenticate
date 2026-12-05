@@ -1,0 +1,95 @@
+# Candidate queue for batch generation. Names only: nothing here has been investigated.
+Google Calendar
+Google Drive
+Google Sheets
+Google Docs
+Google Ads
+Google Analytics
+YouTube
+Outlook
+Microsoft Teams
+OneDrive
+SharePoint
+Notion
+Linear
+Jira
+Confluence
+Asana
+Trello
+Monday.com
+ClickUp
+Basecamp
+Todoist
+Airtable
+Coda
+Figma
+Miro
+Canva
+Dropbox
+Box
+Salesforce
+HubSpot
+Pipedrive
+Zoho CRM
+Close
+Attio
+Copper
+Zendesk
+Intercom
+Freshdesk
+Front
+Help Scout
+Gorgias
+ServiceNow
+PagerDuty
+Datadog
+Sentry
+GitLab
+Bitbucket
+Vercel
+Netlify
+Cloudflare
+DigitalOcean
+Heroku
+Supabase
+Snowflake
+Stripe
+PayPal
+Square
+QuickBooks
+Xero
+FreshBooks
+Brex
+Ramp
+Gusto
+Rippling
+Deel
+BambooHR
+Workday
+Greenhouse
+Lever
+Ashby
+Calendly
+Cal.com
+Discord
+Webex
+RingCentral
+Aircall
+Gong
+Fireflies
+Loom
+Typeform
+SurveyMonkey
+Mailchimp
+Klaviyo
+SendGrid
+Constant Contact
+ActiveCampaign
+Shopify
+WooCommerce
+BigCommerce
+Webflow
+WordPress.com
+Contentful
+X
+Facebook Pages

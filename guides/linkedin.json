@@ -1,0 +1,305 @@
+{
+  "slug": "linkedin",
+  "name": "LinkedIn",
+  "website": "https://www.linkedin.com",
+  "developer_portal": "https://www.linkedin.com/developers/apps",
+  "verdict": {
+    "level": "gated",
+    "headline": "Sign-in and posting as the member are self-serve; managing company pages or ads needs LinkedIn's approval and a registered company.",
+    "who_can_connect_without_review": "Any member, for Sign In with LinkedIn (profile, email) and Share on LinkedIn (w_member_social). Nothing for page management.",
+    "hands_on": "under 1 h for self-serve; days for a vetted product application (estimate)",
+    "calendar_wait": "none for self-serve; vetted review time not published",
+    "cost": "no application fee found (estimate)",
+    "confidence": "high"
+  },
+  "own_app_advice": "If your agent only posts as the signed-in member, your own app is cheap: create it today. If you need company pages, a managed or partner platform that already has access may be the only fast route; confirm what its app is approved for.",
+  "milestones": [
+    {
+      "title": "Self-serve: identity and member posting",
+      "unlocks": "any LinkedIn member",
+      "hands_on": "30-60 min (estimate)",
+      "wait": "none",
+      "optional": false,
+      "steps": [
+        {
+          "title": "Create the app and associate a company Page",
+          "detail": "Create at the developer portal; a Page super admin verifies the app.",
+          "actor": "you",
+          "claims": [
+            "l6"
+          ]
+        },
+        {
+          "title": "Add the open products",
+          "detail": "Products tab: Sign In with LinkedIn using OpenID Connect and Share on LinkedIn.",
+          "actor": "you",
+          "claims": [
+            "l1"
+          ]
+        },
+        {
+          "title": "Implement the code flow",
+          "detail": "Absolute redirect URLs, no # fragment. Use the code immediately (30-minute life). Plan a re-consent path at 60 days.",
+          "actor": "agent",
+          "claims": [
+            "l10",
+            "l11",
+            "l4"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Community Management: Development tier",
+      "unlocks": "vetted access for building company page features",
+      "hands_on": "1-3 days of preparation (estimate)",
+      "wait": "not published",
+      "optional": true,
+      "steps": [
+        {
+          "title": "Check you are eligible",
+          "detail": "Only registered legal organizations with commercial use cases. Personal email will not pass.",
+          "actor": "you",
+          "claims": [
+            "l5",
+            "l7"
+          ]
+        },
+        {
+          "title": "Prepare the application pack",
+          "detail": "Legal name, registered address, website, privacy policy, use case. An agent can draft the text; you attest to it.",
+          "actor": "agent",
+          "claims": [
+            "l7"
+          ]
+        },
+        {
+          "title": "Verify business email and Page association, then request access",
+          "detail": "Request from My Apps > Products.",
+          "actor": "you",
+          "claims": [
+            "l6",
+            "l7"
+          ]
+        },
+        {
+          "title": "LinkedIn vets the request",
+          "detail": "A rejected app cannot re-apply.",
+          "actor": "provider",
+          "claims": [
+            "l8"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Community Management: Standard tier",
+      "unlocks": "full production access",
+      "hands_on": "1-2 days (estimate)",
+      "wait": "not published",
+      "optional": true,
+      "steps": [
+        {
+          "title": "Integrate fully on the Development tier",
+          "detail": "Standard access requires a working integration.",
+          "actor": "agent",
+          "claims": [
+            "l9"
+          ]
+        },
+        {
+          "title": "Record the screencast and provide test credentials",
+          "detail": "High resolution, only your app on screen, narration recommended.",
+          "actor": "you",
+          "claims": [
+            "l9",
+            "l12b"
+          ]
+        },
+        {
+          "title": "Wait for review",
+          "detail": "",
+          "actor": "provider",
+          "claims": []
+        }
+      ]
+    }
+  ],
+  "requirements": [
+    {
+      "item": "LinkedIn Page whose super admin verifies the app",
+      "needed_for": "app setup and vetted access",
+      "claims": [
+        "l6"
+      ]
+    },
+    {
+      "item": "Registered legal organization, business email, privacy policy",
+      "needed_for": "Community Management",
+      "claims": [
+        "l5",
+        "l7"
+      ]
+    },
+    {
+      "item": "Screencast and test credentials",
+      "needed_for": "Standard tier",
+      "claims": [
+        "l9",
+        "l12b"
+      ]
+    }
+  ],
+  "gotchas": [
+    {
+      "title": "One shot per app",
+      "detail": "If a Development tier request is rejected you must create a new app to re-apply. Get the pack right first.",
+      "claims": [
+        "l8"
+      ]
+    },
+    {
+      "title": "No refresh tokens for most apps",
+      "detail": "Access tokens last 60 days; programmatic refresh tokens are for approved Marketing Developer Platform partners. Otherwise users go through authorization again.",
+      "claims": [
+        "l3",
+        "l4"
+      ]
+    },
+    {
+      "title": "Changing scopes logs everyone out",
+      "detail": "Requesting a different scope invalidates previous access tokens.",
+      "claims": [
+        "l13"
+      ]
+    },
+    {
+      "title": "Most permissions are not self-serve",
+      "detail": "Do not promise a feature before checking which product grants it.",
+      "claims": [
+        "l2"
+      ]
+    }
+  ],
+  "blockers": [
+    {
+      "symptom": "unauthorized_scope_error or product missing",
+      "what_to_do": "The app lacks the product that grants that permission. Add it (open) or apply (vetted)."
+    },
+    {
+      "symptom": "Development tier request rejected",
+      "what_to_do": "Fix the stated cause, create a new app, and submit again."
+    },
+    {
+      "symptom": "Application quiet for weeks",
+      "what_to_do": "Open a ticket through LinkedIn's developer support from the portal with your app's client ID.",
+      "email": {
+        "to": "LinkedIn developer support (via the developer portal)",
+        "subject": "Community Management API access request status, app <CLIENT ID>",
+        "body": "We requested Community Management access for app <CLIENT ID> on <DATE>. <COMPANY LEGAL NAME> is a registered company and our business email and Page verification are complete. Is any information outstanding?"
+      }
+    }
+  ],
+  "claims": [
+    {
+      "id": "l1",
+      "text": "Open permissions are self-serve from the Products tab.",
+      "basis": "documented",
+      "url": "https://learn.microsoft.com/en-us/linkedin/shared/authentication/getting-access",
+      "quote": "are available to all developers, and may be added via self-service through the LinkedIn Developer Portal"
+    },
+    {
+      "id": "l2",
+      "text": "Most permissions need explicit approval.",
+      "basis": "documented",
+      "url": "https://learn.microsoft.com/en-us/linkedin/shared/authentication/getting-access",
+      "quote": "Most permissions and partner programs require explicit approval from LinkedIn."
+    },
+    {
+      "id": "l3",
+      "text": "Programmatic refresh tokens are for approved MDP partners.",
+      "basis": "documented",
+      "url": "https://learn.microsoft.com/en-us/linkedin/shared/authentication/programmatic-refresh-tokens",
+      "quote": "LinkedIn supports programmatic refresh tokens for all approved Marketing Developer Platform (MDP) partners."
+    },
+    {
+      "id": "l4",
+      "text": "Access tokens have a 60-day lifespan.",
+      "basis": "documented",
+      "url": "https://learn.microsoft.com/en-us/linkedin/shared/authentication/authorization-code-flow",
+      "quote": "Currently, all access tokens are issued with a 60-day lifespan."
+    },
+    {
+      "id": "l5",
+      "text": "Community Management is only for registered legal organizations with commercial use.",
+      "basis": "documented",
+      "url": "https://learn.microsoft.com/en-us/linkedin/marketing/community-management-app-review",
+      "quote": "our Community Management APIs are only available to registered legal organizations for commercial use cases only."
+    },
+    {
+      "id": "l6",
+      "text": "A Page super admin must verify the application.",
+      "basis": "documented",
+      "url": "https://learn.microsoft.com/en-us/linkedin/marketing/community-management-app-review",
+      "quote": "Ensure a super admin of the LinkedIn Page associated with your organization has verified your application."
+    },
+    {
+      "id": "l7",
+      "text": "Personal email addresses fail vetting.",
+      "basis": "documented",
+      "url": "https://learn.microsoft.com/en-us/linkedin/marketing/community-management-app-review",
+      "quote": "Personal email addresses won't pass the vetting process."
+    },
+    {
+      "id": "l8",
+      "text": "A rejected app cannot re-apply for Development tier.",
+      "basis": "documented",
+      "url": "https://learn.microsoft.com/en-us/linkedin/marketing/community-management-app-review",
+      "quote": "You won't be able to re-apply for Development tier access with your existing app."
+    },
+    {
+      "id": "l9",
+      "text": "Standard tier needs overview, use case and test credentials.",
+      "basis": "documented",
+      "url": "https://learn.microsoft.com/en-us/linkedin/marketing/community-management-app-review",
+      "quote": "Prepare to provide a company and product overview, description of your use case, and test credentials"
+    },
+    {
+      "id": "l12b",
+      "text": "A screencast is requested; narration recommended.",
+      "basis": "documented",
+      "url": "https://learn.microsoft.com/en-us/linkedin/marketing/community-management-app-review",
+      "quote": "Narration is recommended."
+    },
+    {
+      "id": "l10",
+      "text": "Authorization codes last 30 minutes.",
+      "basis": "documented",
+      "url": "https://learn.microsoft.com/en-us/linkedin/shared/authentication/authorization-code-flow",
+      "quote": "the authorization code has a 30-minute lifespan and must be used immediately."
+    },
+    {
+      "id": "l11",
+      "text": "Redirect URLs cannot include a #.",
+      "basis": "documented",
+      "url": "https://learn.microsoft.com/en-us/linkedin/shared/authentication/authorization-code-flow",
+      "quote": "URLs cannot include a #"
+    },
+    {
+      "id": "l13",
+      "text": "Requesting a different scope invalidates earlier tokens.",
+      "basis": "documented",
+      "url": "https://learn.microsoft.com/en-us/linkedin/shared/authentication/authorization-code-flow",
+      "quote": "If you request a different scope than the previously granted scope, all the previous access tokens are invalidated."
+    }
+  ],
+  "unknowns": [
+    "Review durations for either tier.",
+    "Development tier call limits (not on the page fetched).",
+    "Whether Community Management must sit alone on a dedicated app (believed by some developers; no source fetched).",
+    "LinkedIn's automation and AI clauses were not reviewed."
+  ],
+  "investigated_at": "2026-12-05",
+  "method": "web search + page fetch by a Claude agent session",
+  "tests": []
+}

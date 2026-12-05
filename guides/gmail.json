@@ -1,0 +1,388 @@
+{
+  "slug": "gmail",
+  "name": "Google Gmail",
+  "website": "https://mail.google.com",
+  "developer_portal": "https://console.cloud.google.com/auth/overview",
+  "verdict": {
+    "level": "hard",
+    "headline": "Testing takes an afternoon; letting the public connect with inbox-reading scopes takes weeks of verification plus a yearly third-party security assessment if the data touches your servers.",
+    "who_can_connect_without_review": "Up to 100 listed test users (grants expire after 7 days), or members of your own Google Workspace organization with an internal app.",
+    "hands_on": "1-2 h to test; days of preparation for verification (estimate)",
+    "calendar_wait": "restricted scopes: Google estimates 6 weeks, not guaranteed; assessment time not published",
+    "cost": "Google charges nothing; the security assessor's fee is negotiated and not published",
+    "confidence": "high"
+  },
+  "own_app_advice": "This is the app where a managed app saves the most calendar time: Composio says it maintains managed OAuth apps for Gmail (g18). Prototype on it, and start your own verification in parallel if you need your own name on the consent screen or your own quota. Moving later makes users reconnect.",
+  "milestones": [
+    {
+      "title": "Connect your own test accounts",
+      "unlocks": "up to 100 listed test users, re-consenting every 7 days",
+      "hands_on": "1-2 h (estimate)",
+      "wait": "none",
+      "optional": false,
+      "steps": [
+        {
+          "title": "Pick the narrowest scopes now",
+          "detail": "gmail.send is classed sensitive. Reading mail (gmail.readonly, gmail.modify, gmail.compose, even gmail.metadata) is restricted. This single choice decides whether you face weeks or a security assessment.",
+          "actor": "agent",
+          "claims": [
+            "g1",
+            "g2"
+          ]
+        },
+        {
+          "title": "Create the project and consent screen",
+          "detail": "In Google Cloud console create a project, enable the Gmail API, fill in branding, set audience to External, add test users, then create a Web application OAuth client with your redirect URI.",
+          "actor": "you",
+          "claims": [
+            "g10"
+          ]
+        },
+        {
+          "title": "Build the OAuth flow with reconnect handling",
+          "detail": "Request offline access, store the refresh token, and treat an expired grant as a normal state while in Testing.",
+          "actor": "agent",
+          "claims": [
+            "g11"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Prepare and pass verification",
+      "unlocks": "public users without the unverified-app screen or user cap",
+      "hands_on": "several days of preparation (estimate)",
+      "wait": "about 2-3 business days brand, 10 business days sensitive, 6 weeks restricted (Google estimates)",
+      "optional": false,
+      "steps": [
+        {
+          "title": "Prove domain ownership and publish pages",
+          "detail": "Verify your authorized domains in Search Console. Host the privacy policy on the same domain as your home page and say how Google data is accessed, used, stored and shared.",
+          "actor": "you",
+          "claims": [
+            "g8",
+            "g9"
+          ]
+        },
+        {
+          "title": "Draft privacy text, scope justifications and a demo script",
+          "detail": "An agent can write all three from your code. Check every claim against what your product really does, including which model providers receive mail content.",
+          "actor": "agent",
+          "claims": [
+            "g9",
+            "g16"
+          ]
+        },
+        {
+          "title": "Record and upload the demo video",
+          "detail": "Show the full flow from your product to Google consent to use of each scope. Upload to YouTube as unlisted.",
+          "actor": "you",
+          "claims": [
+            "g7"
+          ]
+        },
+        {
+          "title": "Submit and answer reviewer email",
+          "detail": "Brand verification comes first. Slow replies stretch the estimate.",
+          "actor": "you",
+          "claims": [
+            "g3",
+            "g4"
+          ]
+        },
+        {
+          "title": "Wait for Trust & Safety",
+          "detail": "Google reviews the submission.",
+          "actor": "provider",
+          "claims": [
+            "g3"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Security assessment and yearly renewal",
+      "unlocks": "keeps restricted scopes",
+      "hands_on": "unknown; depends on your security posture",
+      "wait": "assessor-dependent; repeats at least every 12 months",
+      "optional": true,
+      "steps": [
+        {
+          "title": "Decide whether you need it",
+          "detail": "Needed if you store or transmit restricted-scope data on servers, which a hosted agent normally does.",
+          "actor": "you",
+          "claims": [
+            "g5"
+          ]
+        },
+        {
+          "title": "Hire a Google-approved assessor (CASA)",
+          "detail": "Get quotes early. Google does not charge, but the assessor does.",
+          "actor": "you",
+          "claims": [
+            "g14",
+            "g15"
+          ]
+        },
+        {
+          "title": "Collect evidence and fix findings",
+          "detail": "An agent can run dependency and code scans, draft policies and fix issues before the assessor sees them.",
+          "actor": "agent",
+          "claims": [
+            "g15"
+          ]
+        },
+        {
+          "title": "Calendar the renewal",
+          "detail": "Recertify at least every 12 months.",
+          "actor": "you",
+          "claims": [
+            "g6"
+          ]
+        }
+      ]
+    }
+  ],
+  "requirements": [
+    {
+      "item": "Domain you control, verified in Search Console",
+      "needed_for": "verification",
+      "claims": [
+        "g8"
+      ]
+    },
+    {
+      "item": "Privacy policy on the home page's domain",
+      "needed_for": "verification",
+      "claims": [
+        "g9"
+      ]
+    },
+    {
+      "item": "Demo video",
+      "needed_for": "sensitive/restricted scopes",
+      "claims": [
+        "g7"
+      ]
+    },
+    {
+      "item": "Security assessment",
+      "needed_for": "restricted data on servers",
+      "claims": [
+        "g5"
+      ]
+    },
+    {
+      "item": "Use that fits an allowed Limited Use category",
+      "needed_for": "restricted scopes",
+      "claims": [
+        "g16"
+      ]
+    }
+  ],
+  "gotchas": [
+    {
+      "title": "Testing mode logs users out weekly",
+      "detail": "With any Gmail scope, grants and refresh tokens from test users expire 7 days after consent. Only name/email/profile sign-in is exempt. This often looks like a token bug.",
+      "claims": [
+        "g11",
+        "g17"
+      ]
+    },
+    {
+      "title": "'Metadata only' is still restricted",
+      "detail": "gmail.metadata does not dodge the restricted tier.",
+      "claims": [
+        "g1"
+      ]
+    },
+    {
+      "title": "The user cap is separate from the test-user list",
+      "detail": "Publishing without verification shows an unverified-app screen and caps new users at 100.",
+      "claims": [
+        "g12"
+      ]
+    },
+    {
+      "title": "AI use of mail is limited",
+      "detail": "Google user data may not train or improve foundational or frontier models. Check your model provider's data terms.",
+      "claims": [
+        "g16"
+      ]
+    }
+  ],
+  "blockers": [
+    {
+      "symptom": "Refresh token stops working after a week",
+      "what_to_do": "Check publishing status. While in Testing this is expected; publishing and verifying is the fix."
+    },
+    {
+      "symptom": "A test user sees 'access blocked'",
+      "what_to_do": "Add them to the test users list (max 100), or check their Workspace admin's third-party access settings."
+    },
+    {
+      "symptom": "Verification has been quiet longer than the estimate",
+      "what_to_do": "Reply in the existing Trust & Safety email thread; do not resubmit. Check the Verification Center for requested changes.",
+      "email": {
+        "to": "reply on the verification email thread Google opened",
+        "subject": "Status check: OAuth verification for project <PROJECT_ID>",
+        "body": "Hello,\n\nWe submitted project <PROJECT_ID> for verification on <DATE> requesting <SCOPES>. Could you confirm whether anything is outstanding from our side? The demo video is at <URL> and the privacy policy at <URL>.\n\nThanks,\n<NAME>"
+      }
+    }
+  ],
+  "claims": [
+    {
+      "id": "g1",
+      "text": "Reading Gmail uses restricted scopes; server-side storage or transmission triggers a security assessment.",
+      "basis": "documented",
+      "url": "https://developers.google.com/workspace/gmail/api/auth/scopes",
+      "quote": "If you store restricted scope data on servers (or transmit), then you must go through a security assessment.",
+      "note": "Scope categories were read from the table on this page."
+    },
+    {
+      "id": "g2",
+      "text": "gmail.send is listed as sensitive rather than restricted.",
+      "basis": "documented",
+      "url": "https://developers.google.com/workspace/gmail/api/auth/scopes",
+      "quote": "gmail.send",
+      "note": "Category read from the page's scope table, not a sentence."
+    },
+    {
+      "id": "g3",
+      "text": "Google's expected times: brand 2-3 business days, sensitive 10 business days, restricted 6 weeks; not guaranteed.",
+      "basis": "documented",
+      "url": "https://support.google.com/cloud/answer/13463817",
+      "quote": "these estimates are not guaranteed",
+      "checked": {
+        "on": "2026-12-05",
+        "result": "match"
+      }
+    },
+    {
+      "id": "g4",
+      "text": "Restricted scope verification can take several weeks.",
+      "basis": "documented",
+      "url": "https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification",
+      "quote": "the restricted scopes verification process can potentially take several weeks to complete."
+    },
+    {
+      "id": "g5",
+      "text": "A security assessment is required if restricted data is on servers.",
+      "basis": "documented",
+      "url": "https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification",
+      "quote": "If you store or transmit restricted scope data on servers, then you need to complete a security assessment."
+    },
+    {
+      "id": "g6",
+      "text": "Reverification and assessment at least every 12 months.",
+      "basis": "documented",
+      "url": "https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification",
+      "quote": "apps must be reverified for compliance and complete a security assessment at least every 12 months."
+    },
+    {
+      "id": "g7",
+      "text": "A demo video of the grant flow is required.",
+      "basis": "documented",
+      "url": "https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification",
+      "quote": "Prepare a video that fully demonstrates how a user initiates and grants access to the requested scopes."
+    },
+    {
+      "id": "g8",
+      "text": "Authorized domains must be verified.",
+      "basis": "documented",
+      "url": "https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification",
+      "quote": "Verify ownership of your project's authorized domains within the Google Search Console."
+    },
+    {
+      "id": "g9",
+      "text": "The privacy policy must disclose Google data handling.",
+      "basis": "documented",
+      "url": "https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification",
+      "quote": "The privacy policy must disclose the manner in which your application accesses, uses, stores, or shares Google user data."
+    },
+    {
+      "id": "g10",
+      "text": "Testing mode is limited to 100 listed test users.",
+      "basis": "documented",
+      "url": "https://support.google.com/cloud/answer/15549945?hl=en",
+      "quote": "are limited to up to 100 test users listed in the OAuth consent screen.",
+      "checked": {
+        "on": "2026-12-05",
+        "result": "match"
+      }
+    },
+    {
+      "id": "g11",
+      "text": "Test user authorizations expire after seven days, refresh tokens included.",
+      "basis": "documented",
+      "url": "https://support.google.com/cloud/answer/15549945?hl=en",
+      "quote": "Authorizations by a test user will expire seven days from the time of consent.",
+      "note": "Exception: apps requesting only name, email and profile scopes do not expire after 7 days (g17).",
+      "checked": {
+        "on": "2026-12-05",
+        "result": "corrected: an exception for basic sign-in scopes was missing"
+      }
+    },
+    {
+      "id": "g12",
+      "text": "Unverified apps requesting sensitive or restricted scopes have a 100 new-user cap.",
+      "basis": "documented",
+      "url": "https://support.google.com/cloud/answer/15549945?hl=en",
+      "quote": "The user cap limits the number of users that can grant permission to your app"
+    },
+    {
+      "id": "g13",
+      "text": "Internal audience limits authorization to your organization.",
+      "basis": "documented",
+      "url": "https://support.google.com/cloud/answer/15549945?hl=en",
+      "quote": "can configure Internal users to limit authorization requests to members of the organization."
+    },
+    {
+      "id": "g14",
+      "text": "Google does not charge for assessments; the assessor fee is agreed without Google.",
+      "basis": "documented",
+      "url": "https://support.google.com/cloud/answer/13463817",
+      "quote": "without any involvement from Google"
+    },
+    {
+      "id": "g15",
+      "text": "CASA-based assessment is revalidated yearly.",
+      "basis": "documented",
+      "url": "https://support.google.com/cloud/answer/13465431?hl=en",
+      "quote": "All applications must be revalidated every year."
+    },
+    {
+      "id": "g16",
+      "text": "Google user data may not train or improve foundational or frontier models.",
+      "basis": "documented",
+      "url": "https://support.google.com/cloud/answer/13463817",
+      "quote": "may not be used to train or improve foundational or frontier models"
+    },
+    {
+      "id": "g18",
+      "text": "Composio says it maintains managed apps for Gmail.",
+      "basis": "documented",
+      "url": "https://docs.composio.dev/docs/custom-app-vs-managed-app",
+      "quote": "Composio registers and maintains OAuth apps for popular toolkits such as GitHub, Gmail, and Slack."
+    },
+    {
+      "id": "g17",
+      "text": "Test-user authorizations do not expire after 7 days if only name, email and profile scopes are requested.",
+      "basis": "documented",
+      "url": "https://support.google.com/cloud/answer/15549945?hl=en",
+      "quote": "their authorizations will not expire after 7 days",
+      "checked": {
+        "on": "2026-12-05",
+        "result": "added during spot-check"
+      }
+    }
+  ],
+  "unknowns": [
+    "What a CASA assessment costs and how long it takes: Google's pages give neither.",
+    "Real-world end-to-end time including rejected submissions.",
+    "Whether Composio's managed Gmail app covers the exact scopes you need."
+  ],
+  "investigated_at": "2026-12-05",
+  "method": "web search + page fetch by a Claude agent session",
+  "tests": []
+}

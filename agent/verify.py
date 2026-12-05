@@ -1,0 +1,79 @@
+"""Evidence check: a claim stays 'documented'/'reported' only if its quote is really in the fetched page."""
+import re, unicodedata
+from urllib.parse import urlsplit
+
+def normalize(s: str) -> str:
+    s = unicodedata.normalize("NFKC", s or "")
+    s = s.translate(str.maketrans({"’": "'", "‘": "'", "“": '"', "”": '"', "–": "-", "—": "-"}))
+    s = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", s)      # markdown links -> text
+    s = re.sub(r"[*_`#>|]", "", s)
+    return re.sub(r"\s+", " ", s).strip().lower()
+
+def url_key(u: str) -> str:
+    p = urlsplit(u or "")
+    return (p.netloc.lower().removeprefix("www.") + p.path.rstrip("/")).removesuffix(".md")
+
+def is_official(url: str, domains) -> bool:
+    host = urlsplit(url).netloc.lower()
+    return any(host == d or host.endswith("." + d) for d in (x.lower().strip() for x in domains if x))
+
+def verify_guide(guide: dict, pages: dict) -> dict:
+    """Mutates guide. pages = {url: text actually retrieved}. Returns a report."""
+    corpus = {}
+    for url, text in pages.items():
+        corpus[url_key(url)] = corpus.get(url_key(url), "") + " " + normalize(text)
+    official = guide.get("official_domains") or []
+    report = {"checked": 0, "passed": 0, "failed": [], "dangling_refs": []}
+    for c in guide.get("claims", []):
+        basis = c.get("basis")
+        if basis == "observed":                       # only the program may record observations
+            c["basis"] = "unverified"; c["note"] = "Model labelled this observed; observations are listed under tests. " + c.get("note", "")
+            continue
+        if basis not in ("documented", "reported"):
+            continue
+        report["checked"] += 1
+        q, page = normalize(c.get("quote", "")), corpus.get(url_key(c.get("url", "")))
+        why = None
+        if len(q) < 6: why = "no usable quote"
+        elif page is None: why = "cited page was never retrieved"
+        elif q not in page: why = "quote not found in the retrieved page"
+        if why:
+            c["basis"] = "unverified"; c["checked"] = {"result": "failed: " + why}
+            report["failed"].append({"id": c.get("id"), "why": why})
+        else:
+            report["passed"] += 1; c["checked"] = {"result": "quote matched retrieved text"}
+            if basis == "documented" and official and not is_official(c["url"], official):
+                c["basis"] = "reported"; c["checked"]["result"] += "; page is not on a provider domain"
+    ids = {c.get("id") for c in guide.get("claims", [])}
+    for node in _referrers(guide):
+        bad = [r for r in node.get("claims", []) if r not in ids]
+        if bad:
+            report["dangling_refs"] += bad
+            node["claims"] = [r for r in node["claims"] if r in ids]
+    v = guide.setdefault("verdict", {})
+    if report["checked"] == 0 or report["passed"] / report["checked"] < 0.5:
+        v["confidence"] = "low"
+    elif report["failed"] and v.get("confidence") == "high":
+        v["confidence"] = "medium"
+    guide["verification"] = {"quotes_checked": report["checked"], "quotes_matched": report["passed"]}
+    return report
+
+def _referrers(g):
+    for m in g.get("milestones", []):
+        yield from m.get("steps", [])
+    yield from g.get("requirements", [])
+    yield from g.get("gotchas", [])
+
+REQUIRED = ["slug", "name", "verdict", "milestones", "claims", "unknowns"]
+
+def shape_errors(g: dict) -> list:
+    e = [f"missing '{k}'" for k in REQUIRED if k not in g]
+    if g.get("verdict", {}).get("level") not in ("easy", "moderate", "hard", "gated"):
+        e.append("verdict.level must be easy|moderate|hard|gated")
+    if not re.fullmatch(r"[a-z0-9-]{1,60}", str(g.get("slug", ""))):
+        e.append("slug must be lowercase letters, digits, hyphens")
+    for m in g.get("milestones", []):
+        for s in m.get("steps", []):
+            if s.get("actor") not in ("agent", "you", "provider"):
+                e.append(f"step '{s.get('title')}' actor must be agent|you|provider")
+    return e

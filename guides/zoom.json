@@ -1,0 +1,300 @@
+{
+  "slug": "zoom",
+  "name": "Zoom",
+  "website": "https://zoom.us",
+  "developer_portal": "https://marketplace.zoom.us/develop/create",
+  "verdict": {
+    "level": "hard",
+    "headline": "Building inside your own account is quick; letting any outside Zoom user connect means passing Marketplace review, with no published turnaround.",
+    "who_can_connect_without_review": "People in your own Zoom account. A limited number of outsiders is possible through a beta authorization URL, which needs Zoom's approval first.",
+    "hands_on": "1-2 h to test; several days of security paperwork (estimate)",
+    "calendar_wait": "beta link: 72 h once requirements are met; full review: no official figure (one reported case of 10+ weeks during a platform bug)",
+    "cost": "no review fee found (estimate)",
+    "confidence": "medium"
+  },
+  "own_app_advice": "If a managed Zoom app is available in your integration platform, use it while your own review runs; check availability per toolkit, we did not confirm it for Zoom. Your own app is required for your branding.",
+  "milestones": [
+    {
+      "title": "Build and connect inside your own account",
+      "unlocks": "users in your Zoom account",
+      "hands_on": "1-2 h (estimate)",
+      "wait": "none",
+      "optional": false,
+      "steps": [
+        {
+          "title": "Create an OAuth app",
+          "detail": "In the Zoom App Marketplace developer area create a General app, choose user-managed or admin-managed, add redirect URL and the smallest granular scopes.",
+          "actor": "you",
+          "claims": [
+            "z1"
+          ]
+        },
+        {
+          "title": "Implement OAuth against development credentials",
+          "detail": "Build authorize, token exchange, refresh and deauthorization handling.",
+          "actor": "agent",
+          "claims": []
+        }
+      ]
+    },
+    {
+      "title": "Optional beta with outside accounts",
+      "unlocks": "a limited set of external users, for a limited window",
+      "hands_on": "1-3 days of documents (estimate)",
+      "wait": "72 hours for URL approval once requirements are met (Zoom FAQ)",
+      "optional": true,
+      "steps": [
+        {
+          "title": "Draft the technical design and security evidence",
+          "detail": "Fill Technical Design; prepare SSDLC, SAST and DAST evidence and a privacy policy. An agent can draft and run scans.",
+          "actor": "agent",
+          "claims": [
+            "z9",
+            "z5"
+          ]
+        },
+        {
+          "title": "Request the authorization URL",
+          "detail": "Beta Test > Share App, then submit the request.",
+          "actor": "you",
+          "claims": [
+            "z2",
+            "z11"
+          ]
+        },
+        {
+          "title": "Manage the expiry",
+          "detail": "The URL lasts 4 weeks and two 4-week extensions can be requested. Standard cap is 100 additions for a user-level beta app, 10 for account-level.",
+          "actor": "you",
+          "claims": [
+            "z3",
+            "z12"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Publish through Marketplace review",
+      "unlocks": "any Zoom user, subject to their account admin",
+      "hands_on": "several days plus remediation rounds (estimate)",
+      "wait": "not published",
+      "optional": false,
+      "steps": [
+        {
+          "title": "Switch the app to publishable",
+          "detail": "Activation settings > 'Share your app with others' > Change Now.",
+          "actor": "you",
+          "claims": [
+            "z8"
+          ]
+        },
+        {
+          "title": "Write test plan, scope descriptions and listing copy",
+          "detail": "Clear scopes and test plan are what Zoom says shortens testing.",
+          "actor": "agent",
+          "claims": [
+            "z6",
+            "z7"
+          ]
+        },
+        {
+          "title": "Provide a working test path and submit",
+          "detail": "Submit from the dashboard and answer reviewer questions.",
+          "actor": "you",
+          "claims": []
+        },
+        {
+          "title": "Zoom reviews completeness, branding, function and security",
+          "detail": "Failed reviews come back with items to fix.",
+          "actor": "provider",
+          "claims": [
+            "z6"
+          ]
+        }
+      ]
+    }
+  ],
+  "requirements": [
+    {
+      "item": "Technical design information",
+      "needed_for": "beta URL and review",
+      "claims": [
+        "z9"
+      ]
+    },
+    {
+      "item": "TLS 1.2 or higher",
+      "needed_for": "beta URL and review",
+      "claims": [
+        "z5"
+      ]
+    },
+    {
+      "item": "Publishable (not private) app state",
+      "needed_for": "Marketplace listing",
+      "claims": [
+        "z8"
+      ]
+    },
+    {
+      "item": "Privacy policy and security evidence",
+      "needed_for": "beta URL and review",
+      "claims": [
+        "z9"
+      ]
+    }
+  ],
+  "gotchas": [
+    {
+      "title": "Private apps cannot be listed",
+      "detail": "You have to enable publishing first; production and development credentials then differ.",
+      "claims": [
+        "z8"
+      ]
+    },
+    {
+      "title": "Beta URLs are temporary",
+      "detail": "New users cannot add the app after the window; do not launch on a beta URL.",
+      "claims": [
+        "z3"
+      ]
+    },
+    {
+      "title": "Review length depends on your submission quality",
+      "detail": "Zoom gives no number. Vague scopes or confusing UI lengthen it.",
+      "claims": [
+        "z6",
+        "z7"
+      ]
+    },
+    {
+      "title": "Long silences have happened",
+      "detail": "A forum report describes more than 10 weeks without a first response.",
+      "claims": [
+        "z10"
+      ]
+    }
+  ],
+  "blockers": [
+    {
+      "symptom": "External user gets an error authorizing your app",
+      "what_to_do": "The app is private or unapproved. Use an approved beta URL or publish."
+    },
+    {
+      "symptom": "Submission sits with no response",
+      "what_to_do": "Post in the Marketplace submission category of devforum.zoom.us with app name and submission date, and check for a blocked state in the app editor.",
+      "email": {
+        "to": "Zoom Developer Forum, Marketplace > App Submission category",
+        "subject": "Review status: <APP NAME>, submitted <DATE>",
+        "body": "Our app <APP NAME> was submitted for review on <DATE> and we have not received a first response. Could someone confirm it is in the queue and that nothing is blocking it? Test plan and test credentials are attached to the submission."
+      }
+    }
+  ],
+  "claims": [
+    {
+      "id": "z1",
+      "text": "Private apps can only be shared inside your account.",
+      "basis": "documented",
+      "url": "https://developers.zoom.us/docs/distribute/sharing-private-and-beta-apps/",
+      "quote": "You can only share private apps with members within your Zoom account."
+    },
+    {
+      "id": "z2",
+      "text": "Beta apps can be shared with a limited number of outside users, with approval.",
+      "basis": "documented",
+      "url": "https://developers.zoom.us/docs/distribute/sharing-private-and-beta-apps/",
+      "quote": "we allow you to share beta apps to a limited number of users outside your Zoom account."
+    },
+    {
+      "id": "z3",
+      "text": "An approved authorization URL lasts 4 weeks as standard.",
+      "basis": "documented",
+      "url": "https://developers.zoom.us/docs/distribute/sharing-private-and-beta-apps/",
+      "quote": "Once approved, an authorization URL is permitted to be shared for a standard duration of 4 weeks.",
+      "checked": {
+        "on": "2026-12-05",
+        "result": "match"
+      }
+    },
+    {
+      "id": "z4",
+      "text": "Private user-level apps cap at 100 additions; account-level at 10.",
+      "basis": "documented",
+      "url": "https://developers.zoom.us/docs/distribute/sharing-private-and-beta-apps/",
+      "quote": "The maximum number of additions for a private user-level application is 100."
+    },
+    {
+      "id": "z5",
+      "text": "TLS 1.2 or higher is required.",
+      "basis": "documented",
+      "url": "https://developers.zoom.us/docs/distribute/sharing-private-and-beta-apps/",
+      "quote": "Your application must support TLS 1.2 or higher."
+    },
+    {
+      "id": "z6",
+      "text": "Review is fastest with well-defined scopes and a clear test plan.",
+      "basis": "documented",
+      "url": "https://developers.zoom.us/docs/distribute/app-review-process/",
+      "quote": "Testing time is typically the shortest for apps that have properly defined scopes, a clear test plan"
+    },
+    {
+      "id": "z7",
+      "text": "Poorly described apps may face lengthy review.",
+      "basis": "documented",
+      "url": "https://developers.zoom.us/docs/distribute/app-review-process/",
+      "quote": "may require a lengthy review process."
+    },
+    {
+      "id": "z8",
+      "text": "Private apps cannot be published until publishing is enabled.",
+      "basis": "documented",
+      "url": "https://developers.zoom.us/docs/distribute/app-submission/enabling-publishing-for-private-and-beta-apps/",
+      "quote": "Zoom does not allow private apps to be published to the Zoom App Marketplace."
+    },
+    {
+      "id": "z9",
+      "text": "Technical Design must be completed before requesting sharing.",
+      "basis": "documented",
+      "url": "https://developers.zoom.us/docs/distribute/sharing-private-and-beta-apps/",
+      "quote": "ensure that you have completed all required information in the Technical Design section."
+    },
+    {
+      "id": "z10",
+      "text": "One developer reported over 10 weeks with no first response.",
+      "basis": "reported",
+      "url": "https://devforum.zoom.us/t/143374",
+      "quote": "It's now been over 10 weeks with no first response",
+      "note": "Single forum case; staff replies point to a bug that locked the submission, so it is not a typical duration."
+    },
+    {
+      "id": "z11",
+      "text": "Zoom's FAQ gives 72 hours for authorization URL approval once all requirements are met.",
+      "basis": "documented",
+      "url": "https://developers.zoom.us/docs/distribute/app-submission/authorization-url-faq/",
+      "quote": "72hrs - once all requirements have been met",
+      "checked": {
+        "on": "2026-12-05",
+        "result": "added during spot-check"
+      }
+    },
+    {
+      "id": "z12",
+      "text": "Standard beta caps are 10 additions (account-level) or 100 (user-level); two further 4-week extensions can be requested.",
+      "basis": "documented",
+      "url": "https://developers.zoom.us/docs/distribute/app-submission/authorization-url-faq/",
+      "quote": "the standard number of additions allowed for a beta user-level application is 100",
+      "checked": {
+        "on": "2026-12-05",
+        "result": "added during spot-check"
+      },
+      "note": "The sharing page states the same numbers for private apps (z4)."
+    }
+  ],
+  "unknowns": [
+    "Typical review duration.",
+    "Exact current menu labels; no developer account was used."
+  ],
+  "investigated_at": "2026-12-05",
+  "method": "web search + page fetch by a Claude agent session",
+  "tests": []
+}
