@@ -9,10 +9,10 @@ from .verify import verify_guide, shape_errors, official_doc_errors
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 MODEL = os.environ.get("AI_GATEWAY_MODEL", "anthropic/claude-sonnet-5.5")
 SPEC = (ROOT / "docs" / "GUIDE_SCHEMA.md").read_text()
-SERVERLESS = bool(os.environ.get("VERCEL"))     # 300 s limit and read-only disk (except /tmp)
-MAX_SEARCHES = int(os.environ.get("MAX_SEARCHES", "5" if SERVERLESS else "10"))
-MAX_FETCHES = int(os.environ.get("MAX_FETCHES", "6" if SERVERLESS else "18"))
-PAGE_TOKENS = int(os.environ.get("PAGE_TOKENS", "7000" if SERVERLESS else "12000"))
+SERVERLESS = bool(os.environ.get("VERCEL"))     # 60 s Hobby limit and read-only disk (except /tmp)
+MAX_SEARCHES = int(os.environ.get("MAX_SEARCHES", "3" if SERVERLESS else "10"))
+MAX_FETCHES = int(os.environ.get("MAX_FETCHES", "3" if SERVERLESS else "18"))
+PAGE_TOKENS = int(os.environ.get("PAGE_TOKENS", "4500" if SERVERLESS else "12000"))
 
 SYSTEM = """You investigate what a developer must do to create an OAuth app with one provider and get it ready for
 THEIR users (the developer is building an AI agent). Method:
@@ -50,19 +50,20 @@ TOOLS = [
      "input_schema": {"type": "object", "properties": {"guide": {"type": "object"}}, "required": ["guide"]}},
 ]
 
-def call_api(payload: dict, auth_token: str | None = None) -> dict:
+def call_api(payload: dict, auth_token: str | None = None, timeout: float | None = None) -> dict:
     token = auth_token or os.environ.get("AI_GATEWAY_API_KEY") or os.environ.get("VERCEL_OIDC_TOKEN")
     if not token:
         raise RuntimeError("Vercel AI Gateway auth is unavailable. Use Vercel OIDC or set AI_GATEWAY_API_KEY locally.")
     body = json.dumps(payload).encode()
-    for attempt in range(4):
+    attempts = 1 if SERVERLESS else 4
+    for attempt in range(attempts):
         req = urllib.request.Request("https://ai-gateway.vercel.sh/v1/messages", data=body, headers={
             "authorization": f"Bearer {token}", "anthropic-version": "2023-06-01", "content-type": "application/json"})
         try:
-            with urllib.request.urlopen(req, timeout=600) as r:
+            with urllib.request.urlopen(req, timeout=timeout or (38 if SERVERLESS else 600)) as r:
                 return json.load(r)
         except urllib.error.HTTPError as e:
-            if e.code in (429, 500, 529) and attempt < 3:
+            if not SERVERLESS and e.code in (429, 500, 529) and attempt < 3:
                 time.sleep(10 * (attempt + 1)); continue
             raise RuntimeError(f"AI Gateway error {e.code}: {e.read()[:400].decode(errors='replace')}")
 
@@ -89,12 +90,15 @@ def investigate(query: str, emit=print, api=call_api, prober=probe_mod.probe, ou
     messages = [{"role": "user", "content": f"Today is {today}. Investigate this app (name or website): {query!r}"}]
     pages, observations, repaired, nudged, docs_nudged = {}, [], False, False, False
     if SERVERLESS:
-        messages[0]["content"] += " Time is limited: finish within about three minutes, skip anything non-essential, and keep the guide compact (at most 12 claims)."
+        messages[0]["content"] += " Hobby functions stop at 60 seconds. Finish quickly: use at most three searches and three fetched pages, prioritize official OAuth setup and approval docs, keep the guide compact (at most 8 claims), and return within about 40 seconds."
     started = time.time()
     emit(f"Starting investigation of {query}")
-    for _ in range(24):
-        payload = {"model": MODEL, "max_tokens": 16000, "system": SYSTEM, "tools": TOOLS, "messages": messages}
-        res = api(payload, auth_token=gateway_token) if api is call_api else api(payload)
+    for _ in range(12 if SERVERLESS else 24):
+        if SERVERLESS and time.time() - started >= 48:
+            raise RuntimeError("The 48-second Hobby investigation budget expired; try again with a shorter app query.")
+        payload = {"model": MODEL, "max_tokens": 9000 if SERVERLESS else 16000, "system": SYSTEM, "tools": TOOLS, "messages": messages}
+        call_timeout = max(1, min(38, 48 - (time.time() - started) - 2)) if SERVERLESS else None
+        res = api(payload, auth_token=gateway_token, timeout=call_timeout) if api is call_api else api(payload)
         content = res.get("content", [])
         for b in content:
             collect(b, pages, emit)
@@ -126,12 +130,12 @@ def investigate(query: str, emit=print, api=call_api, prober=probe_mod.probe, ou
                     report = verify_guide(g, pages)
                     emit(f"Evidence check: {report['passed']}/{report['checked']} quotes found in retrieved pages")
                     doc_errors = official_doc_errors(g)
-                    if doc_errors and not docs_nudged and not (SERVERLESS and time.time() - started > 180):
+                    if doc_errors and not docs_nudged and not (SERVERLESS and time.time() - started > 35):
                         docs_nudged, err = True, True
                         out = "Official OAuth documentation is still missing or not quote-verified. Continue with focused searches: resolve the provider-owned developer-docs host from its official homepage; search that host for OAuth app registration, redirect URI and scopes; then search for app review, verification or production access. Fetch the actual official page and cite it with an exact quote. Do not guess URLs or treat snippets as evidence. " + "; ".join(doc_errors)
                     elif doc_errors:
                         raise RuntimeError("No verified official provider OAuth documentation was found; the guide was not saved.")
-                    elif report["failed"] and not repaired and not (SERVERLESS and time.time() - started > 180):
+                    elif report["failed"] and not repaired and not (SERVERLESS and time.time() - started > 35):
                         repaired, err = True, True
                         out = "These claims failed the quote check. Fetch the page or fix the quote, or mark them unverified, then resubmit the whole guide: " + json.dumps(report["failed"])
                     else:
