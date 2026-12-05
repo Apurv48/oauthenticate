@@ -60,7 +60,7 @@ container host. `docs/index.html` is a static copy of the library that GitHub Pa
 Import the repository with **Root Directory** left at the repository root, set `ACCESS_CODE` (a password visitors
 type before generating), and redeploy. Vercel AI Gateway uses the Vercel Function OIDC token; no Anthropic API key
 or provider credential is required. `https://<your-app>.vercel.app/api/health` should say `"live": true`.
-Functions stop at 300 s on the Hobby plan, so runs there read fewer pages. Generated guides are not kept on the
+Vercel Hobby functions stop at 60 s. The serverless investigator is budgeted for about 48 s, with at most three searches and three fetched pages so it can return before the platform timeout. Longer research may need retrying or a host with a longer function limit. Generated guides are not kept on the
 server: use Copy or Download to share them.
 
 ## How live generation works
