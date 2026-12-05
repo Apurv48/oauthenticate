@@ -9,9 +9,14 @@ SERVERLESS = bool(os.environ.get("VERCEL"))
 
 def unavailable(gateway_token=None):
     """Why live generation is off, or None."""
+    if SERVERLESS:
+        if not os.environ.get("GEMINI_API_KEY"):
+            return "GEMINI_API_KEY is not set on the server (use a Google AI Studio key for no-card live research)"
+        if not ACCESS_CODE:
+            return "ACCESS_CODE is not set on the server (required on a public host, to protect API usage)"
+        return None
     if not (gateway_token or os.environ.get("AI_GATEWAY_API_KEY") or os.environ.get("VERCEL_OIDC_TOKEN")):
-        return "Vercel AI Gateway OIDC is unavailable; link the project or set a local gateway credential"
-    if SERVERLESS and not ACCESS_CODE: return "ACCESS_CODE is not set on the server (required on a public host, to protect your API credits)"
+        return "Vercel AI Gateway auth is unavailable; link the project or set a local gateway credential"
     return None
 PER_HOUR = int(os.environ.get("MAX_PER_HOUR", "10"))
 recent, lock, running = collections.deque(), threading.Lock(), threading.Semaphore(2)
