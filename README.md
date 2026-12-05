@@ -65,8 +65,12 @@ server: use Copy or Download to share them.
 
 ## How live generation works
 
-Server: Claude searches and fetches official docs, probes public OAuth/MCP metadata, submits a structured guide;
-the quote check runs; failures go back to the agent for one repair; the result is saved to `guides/generated/`.
+Server: Claude resolves the provider's official developer-docs host, then searches separately for OAuth app
+registration, review/verification, and policy changes. Weak results trigger targeted `site:<host>` searches. It
+fetches provider-owned pages (search snippets and third-party guides are only leads), probes public OAuth/MCP
+metadata, and submits a structured guide. At least one fetched OAuth setup page must have an exact quote that
+passes the program's check; a missing official source blocks publication. The serverless search budget is up to
+five searches and six fetched pages, and one repair round is allowed.
 
 Hosted page: the same idea using the viewer's Claude account plus the **Parallel Search** connector
 (Settings → Connectors). Without the connector it offers a draft from model memory, labelled unverified.
