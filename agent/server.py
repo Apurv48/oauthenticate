@@ -85,4 +85,3 @@ if __name__ == "__main__":
     status = "on" if reason is None else f"off: {reason}"
     print(f"http://localhost:{port}  (live generation {status})")
     ThreadingHTTPServer(("0.0.0.0", port), H).serve_forever()
-

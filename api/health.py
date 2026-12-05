@@ -6,4 +6,3 @@ from agent.server import H
 
 class handler(H):
     pass
-

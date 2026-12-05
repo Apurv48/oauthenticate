@@ -59,4 +59,3 @@ hosts (requests to Slack, Google and Linear metadata URLs were refused by the ne
 | Page: library, lookup, generation flow, HTML injection check, phone width | driven headlessly with a mocked Claude runtime |
 | Page with the real Parallel Search connector and real Claude calls | **not run** |
 | Parallel Search connector itself | one real `web_search` call from the build session on 2026-12-06 returned JSON with `results[].url` and `excerpts[]`; the page now also parses that if it arrives as a string. `web_fetch` was not called |
-

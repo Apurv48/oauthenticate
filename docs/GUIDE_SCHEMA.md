@@ -45,4 +45,3 @@ Rules:
 - `actor`: "agent" = a coding/browser agent could do it with no human identity or legal commitment (draft privacy policy text, write the redirect handler, write scope justifications, record a demo script, build the authorize URL). "you" = needs a human's account, identity, payment, legal acceptance, domain control, or a recorded video of real usage. "provider" = waiting on the provider.
 - Keep it tight: 3 milestones, 2-5 steps each, 10-25 claims, 3-7 gotchas, 2-4 blockers.
 - Write in plain English for a developer building an AI agent whose users connect this app.
-

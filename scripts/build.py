@@ -15,4 +15,3 @@ page = (R / "web" / "app.html").read_text(encoding="utf-8").replace("/*__DATA__*
 (R / "dist" / "artifact.html").write_text(page, encoding="utf-8")
 (R / "docs" / "index.html").write_text('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0}[hidden]{display:none!important}</style>\n' + page, encoding="utf-8")
 print(f"built {len(guides)} guides, {len(page)//1024} KB")
-

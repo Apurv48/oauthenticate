@@ -96,4 +96,3 @@ def shape_errors(g: dict) -> list:
             if s.get("actor") not in ("agent", "you", "provider"):
                 e.append(f"step '{s.get('title')}' actor must be agent|you|provider")
     return e
-

@@ -94,4 +94,3 @@ official page has a quote checked against fetched text. A memory-only draft is c
 
 Re-verify quotes on a schedule and flag drift; add a browser agent that walks app creation up to the first
 human-only step; collect real approval durations from developers to replace estimates.
-

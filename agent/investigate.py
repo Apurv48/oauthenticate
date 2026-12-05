@@ -143,4 +143,3 @@ if __name__ == "__main__":
     if len(sys.argv) < 2: sys.exit(__doc__)
     g = investigate(" ".join(sys.argv[1:]))
     print(f"Saved guides/generated/{g['slug']}.json")
-

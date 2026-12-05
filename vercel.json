@@ -7,4 +7,3 @@
     "api/*.py": { "maxDuration": 300, "includeFiles": "{agent,guides,docs}/**" }
   }
 }
-

@@ -61,4 +61,3 @@ def as_tests(results: list) -> list:
 if __name__ == "__main__":
     import sys
     print(json.dumps(probe(sys.argv[1]), indent=2))
-
