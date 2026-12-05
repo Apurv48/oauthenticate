@@ -109,16 +109,19 @@ def investigate_with_gemini(query: str, emit=print, out_dir=None) -> dict:
         SPEC,
     ])
     payload = {
-        "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-        "tools": [{"google_search": {}}],
-        "generationConfig": {"temperature": 0.2, "maxOutputTokens": 8500},
+        "model": "gemini-3.5-flash-lite",
+        "input": prompt,
+        "tools": [{"type": "google_search"}],
+        "store": False,
     }
     req = urllib.request.Request(
-        "https://generativelanguage.googleapis.com/v1beta/models/"
-        "gemini-2.5-flash"
-        + ":generateContent",
+        "https://generativelanguage.googleapis.com/v1beta/interactions",
         data=json.dumps(payload).encode(),
-        headers={"x-goog-api-key": api_key, "content-type": "application/json"},
+        headers={
+            "x-goog-api-key": api_key,
+            "content-type": "application/json",
+            "Api-Revision": "2026-05-20",
+        },
     )
     emit("Searching the web with Gemini")
     try:
@@ -126,9 +129,14 @@ def investigate_with_gemini(query: str, emit=print, out_dir=None) -> dict:
             result = json.load(response)
     except urllib.error.HTTPError as e:
         raise RuntimeError(f"Gemini API error {e.code}: {e.read()[:400].decode(errors='replace')}")
-    candidates = result.get("candidates", [])
-    parts = candidates[0].get("content", {}).get("parts", []) if candidates else []
-    raw = "\n".join(p.get("text", "") for p in parts if isinstance(p, dict)).strip()
+    interaction = result.get("interaction", result)
+    raw = interaction.get("output_text", "")
+    if not raw:
+        parts = []
+        for step in interaction.get("steps", []):
+            if step.get("type") == "model_output":
+                parts.extend(step.get("content", []))
+        raw = "\n".join(p.get("text", "") for p in parts if isinstance(p, dict)).strip()
     start, end = raw.find("{"), raw.rfind("}")
     if start < 0 or end <= start:
         raise RuntimeError("Gemini did not return a JSON guide.")
@@ -161,7 +169,7 @@ def investigate_with_gemini(query: str, emit=print, out_dir=None) -> dict:
         raise RuntimeError("Could not verify an official OAuth-doc quote: " + "; ".join(reasons[:6]))
     guide.update(
         investigated_at=today,
-        method="Gemini 2.5 Flash with Google Search; official-page quotes fetched and checked",
+        method="Gemini 3.5 Flash-Lite Interactions API with Google Search; official-page quotes fetched and checked",
         tests=[
             {"what": f"Fetched {len(fetched_urls)} official provider documentation page(s)",
              "result": f"{report['passed']}/{report['checked']} cited quotes matched retrieved text."},
