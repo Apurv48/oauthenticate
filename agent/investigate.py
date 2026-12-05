@@ -115,7 +115,7 @@ def investigate_with_gemini(query: str, emit=print, out_dir=None) -> dict:
     }
     req = urllib.request.Request(
         "https://generativelanguage.googleapis.com/v1beta/models/"
-        + os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+        "gemini-2.5-flash"
         + ":generateContent",
         data=json.dumps(payload).encode(),
         headers={"x-goog-api-key": api_key, "content-type": "application/json"},
