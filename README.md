@@ -49,17 +49,13 @@ python -m agent.investigate "Figma"            # or from the terminal
 python -m agent.batch --limit 5                # work through apps/backlog.txt toward 100
 ```
 
-The backend loads a local `.env` without replacing environment variables supplied by the shell or Vercel. On a
-Vercel deployment, AI Gateway uses the function's OIDC token, so no Anthropic API key is needed. For local runs,
-link the checkout and pull Vercel env vars, or set `AI_GATEWAY_API_KEY`; each live run may incur Vercel AI Gateway
-usage charges. Before exposing the server, set `ACCESS_CODE` and `MAX_PER_HOUR`. The `Dockerfile` runs it on any
+The backend loads a local `.env` without replacing environment variables supplied by the shell or Vercel. On Vercel, live research uses a Google AI Studio key in `GEMINI_API_KEY` so it does not depend on Vercel AI Gateway credit verification. Google's free tier includes limited models and token usage; Google states that free-tier content may be used to improve its products. For local runs, link the checkout and pull Vercel env vars, or set `AI_GATEWAY_API_KEY`. Before exposing the server, set `ACCESS_CODE` and `MAX_PER_HOUR`. The `Dockerfile` runs it on any
 container host. `docs/index.html` is a static copy of the library that GitHub Pages can serve (no live generation there).
 
 ## Deploy on Vercel
 
 Import the repository with **Root Directory** left at the repository root, set `ACCESS_CODE` (a password visitors
-type before generating), and redeploy. Vercel AI Gateway uses the Vercel Function OIDC token; no Anthropic API key
-or provider credential is required. `https://<your-app>.vercel.app/api/health` should say `"live": true`.
+type before generating) and `GEMINI_API_KEY` (a Google AI Studio key), then redeploy. The server uses Gemini 2.5 Flash with Google Search grounding and fetches cited provider pages to verify quotes. `https://<your-app>.vercel.app/api/health` should say `"live": true`.
 Vercel Hobby functions stop at 60 s. The serverless investigator is budgeted for about 48 s, with at most three searches and three fetched pages so it can return before the platform timeout. Longer research may need retrying or a host with a longer function limit. Generated guides are not kept on the
 server: use Copy or Download to share them.
 
@@ -85,8 +81,7 @@ official page has a quote checked against fetched text. A memory-only draft is c
 
 ## Limitations
 
-- The server agent has **not** been run against the real API, and the hosted page's live path has **not** been run
-  with the real connector. See the status table in the evidence log.
+- The live server path requires a Google AI Studio API key and uses its free-tier data terms; it has not been verified here without a project key.
 - Hosted live generation needs a signed-in Claude viewer. Connector-using pages may not be publicly shareable;
   for anonymous reviewers, deploy the server.
 - A matched quote proves the words exist, not that they support the claim. A human should check anything costly.
