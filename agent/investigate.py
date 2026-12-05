@@ -2,7 +2,7 @@
 
 Usage:  VERCEL_OIDC_TOKEN=... python -m agent.investigate "Figma"
 """
-import datetime, json, os, pathlib, re, sys, time, urllib.request, urllib.error
+import datetime, html, json, os, pathlib, re, sys, time, urllib.request, urllib.error
 from . import probe as probe_mod
 from .verify import verify_guide, shape_errors, official_doc_errors
 
@@ -84,7 +84,93 @@ def collect(block: dict, pages: dict, emit):
 def slugify(s):
     return re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-")[:60] or "app"
 
+def investigate_with_gemini(query: str, emit=print, out_dir=None) -> dict:
+    """Short, grounded fallback for Vercel Hobby using a Google AI Studio key."""
+    api_key = os.environ.get("GEMINI_API_KEY")
+    if not api_key:
+        raise RuntimeError("Set GEMINI_API_KEY to a Google AI Studio key to use the no-card live research path.")
+    query = query.strip()[:200]
+    today = datetime.date.today().isoformat()
+    prompt = "\n".join([
+        f"Today is {today}. Investigate this app (name or website): {query!r}.",
+        "Use Google Search to find provider-owned developer documentation. Research OAuth app/client setup, redirect URIs and scopes, review/verification or production access, and policy/AI-data terms.",
+        "Return one compact JSON guide for a developer building an AI agent whose users connect this app. Include no more than 8 claims. Prioritize official OAuth setup and approval pages.",
+        "Use only HTTPS pages on provider-owned domains in official_docs. For every documented claim include an exact short quote copied from an official page and a source URL. If review duration, costs, access rules, or AI terms are not established, say so in unknowns and do not guess.",
+        "Follow this schema exactly (JSON only, no Markdown):",
+        SPEC,
+    ])
+    payload = {
+        "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+        "tools": [{"google_search": {}}],
+        "generationConfig": {"temperature": 0.2, "maxOutputTokens": 8500},
+    }
+    req = urllib.request.Request(
+        "https://generativelanguage.googleapis.com/v1beta/models/"
+        + os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+        + ":generateContent",
+        data=json.dumps(payload).encode(),
+        headers={"x-goog-api-key": api_key, "content-type": "application/json"},
+    )
+    emit("Searching the web with Gemini")
+    try:
+        with urllib.request.urlopen(req, timeout=30) as response:
+            result = json.load(response)
+    except urllib.error.HTTPError as e:
+        raise RuntimeError(f"Gemini API error {e.code}: {e.read()[:400].decode(errors='replace')}")
+    candidates = result.get("candidates", [])
+    parts = candidates[0].get("content", {}).get("parts", []) if candidates else []
+    raw = "\n".join(p.get("text", "") for p in parts if isinstance(p, dict)).strip()
+    start, end = raw.find("{"), raw.rfind("}")
+    if start < 0 or end <= start:
+        raise RuntimeError("Gemini did not return a JSON guide.")
+    guide = json.loads(raw[start:end + 1])
+    errors = shape_errors(guide)
+    if errors:
+        raise RuntimeError("Gemini guide did not meet the evidence schema: " + "; ".join(errors[:8]))
+    pages, fetched_urls = {}, []
+    for url in guide.get("official_docs", []):
+        if len(fetched_urls) >= 3:
+            break
+        if not isinstance(url, str) or not url.startswith("https://") or not is_official(url, guide.get("official_domains", [])):
+            continue
+        try:
+            probe_mod.assert_public(url)
+            page_req = urllib.request.Request(url, headers={"User-Agent": "oauth-launch-guides/1.0", "Accept": "text/html,text/plain"})
+            opener = urllib.request.build_opener(probe_mod._Safe)
+            with opener.open(page_req, timeout=4) as page_response:
+                source = page_response.read(250_000).decode("utf-8", errors="ignore")
+            source = re.sub(r"(?is)<(script|style|noscript)[^>]*>.*?</\1>", " ", source)
+            pages[url] = html.unescape(re.sub(r"(?s)<[^>]+>", " ", source))
+            fetched_urls.append(url)
+            emit("Read official docs: " + url)
+        except Exception as e:
+            emit("Could not read official docs page: " + url + " (" + type(e).__name__ + ")")
+    report = verify_guide(guide, pages)
+    doc_errors = official_doc_errors(guide)
+    if doc_errors or report["failed"]:
+        reasons = doc_errors + [f"{x.get('id')}: {x.get('why')}" for x in report["failed"]]
+        raise RuntimeError("Could not verify an official OAuth-doc quote: " + "; ".join(reasons[:6]))
+    guide.update(
+        investigated_at=today,
+        method="Gemini 2.5 Flash with Google Search; official-page quotes fetched and checked",
+        tests=[
+            {"what": f"Fetched {len(fetched_urls)} official provider documentation page(s)",
+             "result": f"{report['passed']}/{report['checked']} cited quotes matched retrieved text."},
+            {"what": "Public OAuth metadata probe",
+             "result": "Skipped to stay within the Vercel Hobby function time budget."},
+        ],
+    )
+    guide["slug"] = slugify(str(guide.get("slug") or guide.get("name") or query))
+    output_dir = pathlib.Path(out_dir or ("/tmp/guides" if SERVERLESS else ROOT / "guides" / "generated"))
+    output_dir.mkdir(parents=True, exist_ok=True)
+    (output_dir / f"{guide['slug']}.json").write_text(json.dumps(guide, indent=2))
+    emit("Guide ready")
+    return guide
+
+
 def investigate(query: str, emit=print, api=call_api, prober=probe_mod.probe, out_dir=None, gateway_token=None) -> dict:
+    if SERVERLESS:
+        return investigate_with_gemini(query, emit=emit, out_dir=out_dir)
     query = query.strip()[:200]
     today = datetime.date.today().isoformat()
     messages = [{"role": "user", "content": f"Today is {today}. Investigate this app (name or website): {query!r}"}]
