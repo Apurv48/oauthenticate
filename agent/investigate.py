@@ -84,9 +84,18 @@ def collect(block: dict, pages: dict, emit):
 def slugify(s):
     return re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-")[:60] or "app"
 
+def gemini_api_key() -> str:
+    """Use the documented variable, or a legacy key only if it matches Google's key prefix."""
+    key = os.environ.get("GEMINI_API_KEY", "")
+    if key:
+        return key
+    legacy = os.environ.get("Access_key", "")
+    return legacy if legacy.startswith("AIza") else ""
+
+
 def investigate_with_gemini(query: str, emit=print, out_dir=None) -> dict:
     """Short, grounded fallback for Vercel Hobby using a Google AI Studio key."""
-    api_key = os.environ.get("GEMINI_API_KEY")
+    api_key = gemini_api_key()
     if not api_key:
         raise RuntimeError("Set GEMINI_API_KEY to a Google AI Studio key to use the no-card live research path.")
     query = query.strip()[:200]
