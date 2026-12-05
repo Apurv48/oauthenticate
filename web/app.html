@@ -151,7 +151,7 @@ function verify(g,docs){let n=0,ok=0;const text=norm(docs.join('\n'));
 const SEARCH='Parallel Search';
 let caps={},ctl=null;
 const log=m=>{$('log').hidden=false;$('log').append(h('div',{},m));$('log').scrollTop=1e9};
-function strings(x,out=[]){if(typeof x==='string')out.push(x);else if(x&&typeof x==='object')Object.values(x).forEach(v=>strings(v,out));return out}
+function strings(x,out=[]){if(typeof x==='string'){if(/^\s*[\[{]/.test(x)){try{return strings(JSON.parse(x),out)}catch{}}out.push(x)}else if(x&&typeof x==='object')Object.values(x).forEach(v=>strings(v,out));return out}
 function slim(s){const o=JSON.parse(JSON.stringify(s||{type:'object'}));if(JSON.stringify(o).length>3800)(function cut(n){if(n&&typeof n==='object'){if(typeof n.description==='string')delete n.description;Object.values(n).forEach(cut)}})(o);o.type='object';return o}
 const shape=SEED.schema;
 function normalizeGuide(g,query){if(!g||typeof g!=='object'||!g.verdict||!Array.isArray(g.milestones))throw{message:'The reply was not a complete guide. Try again.'};g.name=String(g.name||query);g.slug=slugify(String(g.slug||g.name));if(SEED.guides.some(s=>s.slug===g.slug))g.slug+='-new';g.claims=arr(g.claims);g.unknowns=arr(g.unknowns);g.investigated_at=new Date().toISOString().slice(0,10);return g}
