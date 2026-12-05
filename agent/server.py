@@ -1,7 +1,7 @@
 """Web app with live generation via Vercel AI Gateway.  python -m agent.server -> http://localhost:8000"""
 import collections, hmac, json, os, pathlib, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from .investigate import investigate, ROOT
+from .investigate import investigate, ROOT, gemini_api_key
 
 # Keep the documented name canonical while honoring the existing Vercel variable.
 ACCESS_CODE = os.environ.get("ACCESS_CODE") or os.environ.get("Access", "")
@@ -10,8 +10,8 @@ SERVERLESS = bool(os.environ.get("VERCEL"))
 def unavailable(gateway_token=None):
     """Why live generation is off, or None."""
     if SERVERLESS:
-        if not os.environ.get("GEMINI_API_KEY"):
-            return "GEMINI_API_KEY is not set on the server (use a Google AI Studio key for no-card live research)"
+        if not gemini_api_key():
+            return "Set GEMINI_API_KEY in Production (or use Access_key only if it is a Google AI Studio key) for no-card live research"
         if not ACCESS_CODE:
             return "ACCESS_CODE is not set on the server (required on a public host, to protect API usage)"
         return None
