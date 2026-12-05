@@ -49,22 +49,21 @@ python -m agent.investigate "Figma"            # or from the terminal
 python -m agent.batch --limit 5                # work through apps/backlog.txt toward 100
 ```
 
-The backend loads a local `.env` without replacing environment variables supplied by the shell or Vercel. On Vercel, live research uses a Google AI Studio key in `GEMINI_API_KEY` so it does not depend on Vercel AI Gateway credit verification. Google's free tier includes limited models and token usage; Google states that free-tier content may be used to improve its products. For local runs, link the checkout and pull Vercel env vars, or set `AI_GATEWAY_API_KEY`. Before exposing the server, set `ACCESS_CODE` and `MAX_PER_HOUR`. The `Dockerfile` runs it on any
+The backend loads a local `.env` without replacing environment variables supplied by the shell or Vercel. On Vercel, live research uses a Google AI Studio key in `GEMINI_API_KEY` so it does not depend on Vercel AI Gateway credit verification. Google's free tier includes limited models and token usage; Google states that free-tier content may be used to improve its products. Search grounding is not included in API free-tier use; test it in AI Studio or use an explicitly enabled paid tier. For local runs, link the checkout and pull Vercel env vars, or set `AI_GATEWAY_API_KEY`. Before exposing the server, set `ACCESS_CODE` and `MAX_PER_HOUR`. The `Dockerfile` runs it on any
 container host. `docs/index.html` is a static copy of the library that GitHub Pages can serve (no live generation there).
 
 ## Deploy on Vercel
 
 Import the repository with **Root Directory** left at the repository root, set `ACCESS_CODE` (a password visitors
-type before generating) and `GEMINI_API_KEY` (a Google AI Studio key), then redeploy. The server uses Gemini 2.5 Flash with Google Search grounding and fetches cited provider pages to verify quotes. `https://<your-app>.vercel.app/api/health` should say `"live": true`.
+type before generating) and `GEMINI_API_KEY` (a Google AI Studio key), then redeploy. The server uses Gemini 3.5 Flash-Lite through the Interactions API with Google Search grounding and fetches cited provider pages to verify quotes. `https://<your-app>.vercel.app/api/health` should say `"live": true`.
 Vercel Hobby functions stop at 60 s. The serverless investigator is budgeted for about 48 s, with at most three searches and three fetched pages so it can return before the platform timeout. Longer research may need retrying or a host with a longer function limit. Generated guides are not kept on the
 server: use Copy or Download to share them.
 
 ## How live generation works
 
-Server: Gemini 2.5 Flash uses Google Search grounding to find provider docs, then the app fetches up to
+Server: Gemini 3.5 Flash-Lite uses the Interactions API with Google Search grounding to find provider docs, then the app fetches up to
 three official pages and checks quoted text before accepting the guide. It requires `GEMINI_API_KEY`; it does not
-use Vercel AI Gateway credits. The Vercel Hobby path targets a 48-second budget. Google documents free-tier
-model usage and Search grounding limits, and says free-tier content may be used to improve its products.
+use Vercel AI Gateway credits. The Vercel Hobby path targets a 48-second budget. Google documents free model input/output for this model, but Search grounding is not included in the API free tier (it can be tested in AI Studio). Google may use free-tier content to improve its products. This app does not intentionally enable a paid fallback.
 
 Hosted page: the same idea using the viewer's Claude account plus the **Parallel Search** connector
 (Settings → Connectors). Without the connector it offers a draft from model memory, labelled unverified.
