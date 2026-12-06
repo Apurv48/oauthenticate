@@ -41,6 +41,57 @@ stop that?**"
 python -m unittest discover -s tests -t .      # no network, no key
 python scripts/build.py                        # guides -> docs/index.html and dist/artifact.html
 
+python -m agent.server                         # http://localhost:8000
+```
+
+## Live documentation checklists
+
+The website runs on Python’s standard library. The public form requires no model key, search account, billing setup or access code. Existing library entries open their curated guides. For a fresh lookup, enter a provider name, website or full OAuth documentation URL.
+
+The server starts from known provider URLs or a unique matching Wikidata entry with an official website. It looks for documentation links, `llms.txt` and XML sitemaps on that site, then extracts passages for registration, redirects and scopes, who can install, and approval wait. Each match links to the fetched page. Missing details stay marked for follow-up. This is text extraction with keyword rules. A match does not establish that the passage applies to every app type.
+
+Import the repo into Vercel from its root or run the Python server locally. The hosted request is bounded by a 60-second function limit. JavaScript-only docs, large indexes, ambiguous names and docs hosted on another domain can require a direct provider documentation URL. Use Copy share link or Download .md to keep the result. `MAX_PER_HOUR` limits requests per running process.
+
+The older standalone model-based investigator is separate from the website. Running that CLI uses its own provider credentials and terms.
+
+Hosted page: https://claude.ai/artifact/GT1Lq7LEKdNFzimuo3uN1f (private: the owner's current plan does not allow sharing it more widely, so use the repository to review)
+- Library: GitHub, Slack, Gmail, Zoom, LinkedIn, Reddit (`guides/*.json`)
+- Evidence log: [docs/VERIFICATION.md](docs/VERIFICATION.md)
+
+## The problem
+
+A provider OAuth app is the developer's registration with the provider (client ID, secret, redirect URL,
+scopes). Each end user grants that one app access to their own account; the integration stores a token per user.
+So review status, rate limits and policy violations attach to the app and hit every user at once. A managed app
+(for example Composio's) removes setup but shares that identity and quota with others.
+
+The developer's real question is not "which buttons do I click" but "**can my users connect, when, and what could
+stop that?**"
+
+## Decisions
+
+- **Guides are organised by who can connect**, not by documentation section: yourself, pilot users, anyone.
+  The waits and blockers differ at each stage.
+- **Every step has an actor**: agent, you, or provider. "Copy agent handoff" turns this into a prompt for a coding
+  agent that stops at identity, money, legal acceptance and submission.
+- **Every claim has a basis** (provider docs, third party, estimate, not verified). For live guides a program, not
+  the model, checks that each quote is in text that was actually retrieved, and downgrades it otherwise.
+- **Official provider docs are required for a live guide.** The agent must link an official OAuth/setup page, cite
+  it as a documented claim, and pass a quote check against fetched text. Otherwise it can only return an unverified
+  draft, clearly labeled.
+- **Contrasting apps** over volume: self-serve (GitHub), terms and usage gates (Slack), tiered verification plus
+  assessment (Gmail), review before outsiders (Zoom), product vetting (LinkedIn), poorly verifiable gate (Reddit).
+- **Difficulty** means: easy = outside users with no review; moderate = a short or optional process;
+  hard = review or major constraint before a real launch; gated = needs the provider's yes with no self-serve route
+  for the main use. These are judgement calls (LinkedIn's self-serve sign-in and posting are open).
+- No dependencies beyond Python 3.10+.
+
+## Run it
+
+```bash
+python -m unittest discover -s tests -t .      # no network, no key
+python scripts/build.py                        # guides -> docs/index.html and dist/artifact.html
+
 cp .env.example .env                           # local Vercel OIDC or AI Gateway credential
 vercel link                                    # link this checkout to the Vercel project
 vercel env pull .env                           # local OIDC token; refresh periodically
@@ -76,7 +127,7 @@ official page has a quote checked against fetched text. A memory-only draft is c
 
 ## Limitations
 
-- The live server path requires a Google AI Studio API key and uses its free-tier data terms; it has not been verified here without a project key.
+- The live server extracts evidence from accessible public pages. It does not estimate provider wait times from unrelated numbers.
 - Hosted live generation needs a signed-in Claude viewer. Connector-using pages may not be publicly shareable;
   for anonymous reviewers, deploy the server.
 - A matched quote proves the words exist, not that they support the claim. A human should check anything costly.

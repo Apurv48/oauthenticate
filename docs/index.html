@@ -55,8 +55,7 @@ ul.plain{padding-left:18px;margin:6px 0}
 </header>
 <section class="panel" style="margin-top:16px">
 <form id="ask" class="row"><label for="q" class="small mut" style="flex-basis:100%">App name or website</label>
-<input id="q" type="text" placeholder="e.g. Figma or hubspot.com" autocomplete="off">
-<input id="code" type="password" placeholder="access code" hidden>
+<input id="q" type="text" placeholder="App name, provider website, or OAuth docs URL" autocomplete="off">
 <button class="primary" id="go">Find or investigate</button><button type="button" id="stop" hidden>Stop</button></form>
 <p id="mode" class="small mut">Checking whether live investigation is available…</p>
 <div id="log" hidden></div>
@@ -75,7 +74,7 @@ const arr=x=>Array.isArray(x)?x:[];
 const safeUrl=u=>typeof u==='string'&&u.startsWith('https://')?u:null;
 const officialDocLinks=g=>{const domains=arr(g.official_domains).map(x=>String(x).toLowerCase());return arr(g.official_docs).filter(u=>{try{const p=new URL(u);return p.protocol==='https:'&&domains.some(d=>p.hostname.toLowerCase()===d||p.hostname.toLowerCase().endsWith('.'+d))}catch{return false}})};
 const link=(u,t)=>safeUrl(u)?h('a',{href:u,target:'_blank',rel:'noopener'},t||u):h('span',{},t||u||'');
-const level=l=>{const k=['easy','moderate','hard','gated'].includes(l)?l:'gated';return h('span',{class:'level '+k},k)};
+const level=l=>{if(l==='unassessed')return h('span',{class:'small mut'},'Not assessed');const k=['easy','moderate','hard','gated'].includes(l)?l:'gated';return h('span',{class:'level '+k},k)};
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))||{}}catch{return{}}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 const slugify=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60)||'app';
 const BASIS={documented:'provider docs',reported:'third party',observed:'observed',estimate:'our estimate',unverified:'not verified'};
@@ -94,6 +93,8 @@ function index(){
  h('p',{},'Bracketed tags open the evidence. A matched quote shows the sentence exists on the page. It does not prove our reading of it, and nobody here created a provider account.')));
 }
 function md(g){
+ if(g.kind==='docs-checklist'){const lines=['# '+g.name+' OAuth checklist','','Checked '+g.investigated_at+' · '+g.method,''];for(const m of arr(g.milestones))for(const s of arr(m.steps)){lines.push('## '+s.title,s.detail);const c=arr(g.claims).find(c=>arr(s.claims).includes(c.id));if(c)lines.push(c.url);lines.push('')}return lines.join('\n')}
+
  const v=g.verdict||{},C=Object.fromEntries(arr(g.claims).map(c=>[c.id,c])),ref=x=>arr(x).length?' ['+x.join(', ')+']':'';
  let o=[`# ${g.name}: OAuth app launch guide`,'',g.draft?'> UNVERIFIED DRAFT from model memory. Check every statement.\n':'',`Investigated ${g.investigated_at||'?'} (${g.method||''})`,'',`**Difficulty: ${v.level}.** ${v.headline||''}`,'',`- Before review: ${v.who_can_connect_without_review||'?'}`,`- Hands-on: ${v.hands_on||'?'}`,`- Wait: ${v.calendar_wait||'?'}`,`- Cost: ${v.cost||'?'}`,`- Confidence: ${v.confidence||'?'}`,'',g.own_app_advice?'## Do you need your own app yet?\n'+g.own_app_advice+'\n':''];
  const official=officialDocLinks(g);o.push('','## Official provider documentation');if(official.length)for(const u of official)o.push('- '+u);else o.push('- MISSING: this guide has no official provider documentation linked on a declared provider domain.');
@@ -140,7 +141,16 @@ function handoff(g){
 let dl=null;
 async function copy(text,btn){try{await navigator.clipboard.writeText(text);btn.textContent='Copied'}catch{const p=h('pre',{},text);btn.parentElement.after(p);const r=document.createRange();r.selectNodeContents(p);getSelection().removeAllRanges();getSelection().addRange(r);btn.textContent='Select and copy below'}}
 async function save(g){const filename=g.slug+'-oauth-guide.md',data=md(g);if(dl){try{await dl.save({filename,data})}catch{}}else{const a=h('a',{href:URL.createObjectURL(new Blob([data],{type:'text/markdown'})),download:filename});a.click()}}
+function checklist(g){
+ const rows=arr(g.milestones).flatMap(m=>arr(m.steps));
+ return h('article',{},h('p',{},h('a',{href:'#library',onclick:e=>{e.preventDefault();open_('')}},'← All guides')),h('h2',{},g.name+' OAuth checklist'),
+ h('p',{class:'small mut'},'Checked '+g.investigated_at+' · '+g.method),
+ rows.map(s=>{const c=arr(g.claims).find(c=>arr(s.claims).includes(c.id));return h('section',{class:'panel'},h('h3',{},s.title),h(c?'blockquote':'p',{},s.detail),c?link(c.url,'Open provider documentation'):null)}),
+ h('div',{class:'row'},h('button',{onclick:e=>share(g,e.target)},'Copy share link'),h('button',{onclick:e=>copy(md(g),e.target)},'Copy as Markdown'),h('button',{onclick:()=>save(g)},'Download .md')),
+ h('p',{class:'small mut'},'Based on public documentation. No provider setup or approval was attempted.'));
+}
 function guide(g){
+ if(g.kind==='docs-checklist')return checklist(g);
  const v=g.verdict||{},C=Object.fromEntries(arr(g.claims).map(c=>[c.id,c])),officialDocs=officialDocLinks(g),officialDocChecked=hasVerifiedOfficialDocs(g),key='olg:'+g.slug,done=store.get(key);
  const cites=ids=>arr(ids).filter(i=>C[i]).map(i=>h('button',{type:'button',class:'cite '+C[i].basis,title:BASIS[C[i].basis]||'',onclick:()=>{const e=$('ev-'+i);$('evidence').open=true;e.scrollIntoView({block:'center'});e.classList.add('flash');setTimeout(()=>e.classList.remove('flash'),1600)}},i));
  const all=arr(g.milestones).flatMap(m=>arr(m.steps)),count=a=>all.filter(s=>s.actor===a).length;
@@ -212,7 +222,7 @@ async function draft(query){
  g.draft=true;g.verdict.confidence='low';g.method='draft from model memory, nothing checked';g.tests=[];return g;
 }
 async function viaServer(query){
- const r=await fetch('api/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query,code:$('code').value}),signal:ctl.signal});
+ const r=await fetch('api/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query}),signal:ctl.signal});
  if(!r.ok)throw{message:(await r.json().catch(()=>({}))).error||'Request failed'};
  const rd=r.body.getReader(),dec=new TextDecoder();let buf='';
  for(;;){const{value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;while((i=buf.indexOf('\n'))>=0){const m=JSON.parse(buf.slice(0,i));buf=buf.slice(i+1);if(m.type==='progress')log(m.message);else if(m.type==='error')throw{message:m.message};else return m.guide}}
@@ -229,7 +239,7 @@ $('stop').onclick=()=>ctl?.abort();
 $('ask').onsubmit=e=>{e.preventDefault();const q=$('q').value.trim();if(!q)return;
  const k=slugify(q.replace(/^https?:\/\/(www\.)?/,'').replace(/\/.*$/,'').replace(/\.(com|us|io|so|org)$/,''));
  const hit=[...guides.values()].find(g=>g.slug===k||slugify(g.name)===k||g.slug===slugify(q));
- if(hit){open_(hit.slug);return}
+ if(hit&&!/^https?:\/\/[^/]+\/.+/i.test(q)){open_(hit.slug);return}
  if(caps.server)run(q,viaServer);else if(caps.sample&&caps.mcp)run(q,viaConnector);else if(caps.sample)run(q,draft);
  else{$('log').hidden=false;$('log').replaceChildren(h('div',{},$('mode').textContent+' To investigate on your own machine: python -m agent.investigate "'+q+'"'))}};
 async function boot(){
@@ -238,7 +248,7 @@ async function boot(){
  if(window.claude?.use){const[sample,mcp,db,downloads,permissions]=await Promise.all(['sample','mcp','db','downloads','permissions'].map(n=>claude.use(n).catch(()=>null)));Object.assign(caps,{sample,mcp,db,permissions});dl=downloads;
   $('mode').textContent=sample&&mcp?`Library apps open instantly. Other apps are investigated live with Claude and the ${SEARCH} connector, using your Claude usage.`:sample?'Web investigation is not available in this view. New apps get a clearly marked draft from model memory.':'Library only in this view. Live investigation needs a signed-in Claude viewer or the repository server.';
   if(db)try{db.collection('guides').onSnapshot(s=>{for(const d of arr(s.docs)){try{const g=JSON.parse(d.data().json);if(g?.slug&&!SEED.guides.some(x=>x.slug===g.slug)&&g.verdict){g.claims=arr(g.claims);guides.set(g.slug,g)}}catch{}}render()},()=>{})}catch{}
- }else{try{const r=await fetch('api/health');const j=await r.json();if(j.live){caps.server=true;$('code').hidden=!j.needs_code;$('mode').textContent='Live investigation is on. Library apps open instantly; others are researched now.'}else $('mode').textContent='Live investigation is off: '+(j.reason||'no API key')+'. The library still works.';
+ }else{try{const r=await fetch('api/health');const j=await r.json();if(j.live){caps.server=true;$('mode').textContent='Search the library or build a free checklist from official OAuth docs.'}else $('mode').textContent='Live investigation is off: '+(j.reason||'research temporarily unavailable')+'. The library still works.';
    for(const g of await(await fetch('api/guides')).json())guides.set(g.slug,g);render()}catch{$('mode').textContent='Static copy: library only. Run the repository server for live investigation.'}}
 }
 boot();
