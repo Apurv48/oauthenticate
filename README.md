@@ -38,7 +38,7 @@ stop that?**"
 python -m unittest discover -s tests -t .      # no network, no key
 python scripts/build.py                        # guides -> docs/index.html and dist/artifact.html
 
-export ANTHROPIC_API_KEY=...                   # your key; needs web search enabled
+export OPENAI_API_KEY=...                      # your key; the built-in web search tool must be available to it
 python -m agent.server                         # http://localhost:8000, submit any app
 python -m agent.investigate "Figma"            # or from the terminal
 python -m agent.batch --limit 5                # work through apps/backlog.txt toward 100
@@ -51,7 +51,7 @@ that GitHub Pages can serve (no live generation there).
 ## Deploy on Vercel
 
 Import the repository with **Root Directory** left at the repository root, then add two environment variables
-and redeploy: `ANTHROPIC_API_KEY` (an API key with credits; web search enabled) and `ACCESS_CODE` (any
+and redeploy: `OPENAI_API_KEY` (an OpenAI API key with billing enabled) and `ACCESS_CODE` (any
 password; visitors type it before generating). `https://<your-app>.vercel.app/api/health` should say `"live": true`.
 Functions stop at 300 s on the Hobby plan, so runs there read fewer pages. Generated guides are not kept on the
 server: use Copy or Download to share them.

@@ -1,4 +1,4 @@
-"""Web app with live generation.  ANTHROPIC_API_KEY=... python -m agent.server  ->  http://localhost:8000"""
+"""Web app with live generation.  OPENAI_API_KEY=... python -m agent.server  ->  http://localhost:8000"""
 import collections, hmac, json, os, pathlib, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from .investigate import investigate, ROOT
@@ -8,7 +8,7 @@ SERVERLESS = bool(os.environ.get("VERCEL"))
 
 def unavailable():
     """Why live generation is off, or None."""
-    if not os.environ.get("ANTHROPIC_API_KEY"): return "ANTHROPIC_API_KEY is not set on the server"
+    if not os.environ.get("OPENAI_API_KEY"): return "OPENAI_API_KEY is not set on the server"
     if SERVERLESS and not ACCESS_CODE: return "ACCESS_CODE is not set on the server (required on a public host, to protect your API credits)"
     return None
 PER_HOUR = int(os.environ.get("MAX_PER_HOUR", "10"))
@@ -73,5 +73,5 @@ class H(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", "8000"))
-    print(f"http://localhost:{port}  (live generation {'on' if os.environ.get('ANTHROPIC_API_KEY') else 'off: no ANTHROPIC_API_KEY'})")
+    print(f"http://localhost:{port}  (live generation {'on' if os.environ.get('OPENAI_API_KEY') else 'off: no OPENAI_API_KEY'})")
     ThreadingHTTPServer(("0.0.0.0", port), H).serve_forever()

@@ -29,20 +29,27 @@ class Verify(unittest.TestCase):
 
 class Agent(unittest.TestCase):
     def test_loop_repairs_bad_quote(self):
-        """Scripted model: fetch, bad quote, then fix. No network."""
-        fetched = [{"type": "server_tool_use", "name": "web_fetch", "input": {"url": URL}},
-                   {"type": "web_fetch_tool_result", "content": {"type": "web_fetch_result", "url": URL, "content": {"source": {"type": "text", "data": PAGE}}}}]
-        sub = lambda g, i: {"type": "tool_use", "id": i, "name": "submit_guide", "input": {"guide": g}}
-        replies = iter([{"stop_reason": "pause_turn", "content": fetched},
-                        {"stop_reason": "tool_use", "content": [{"type": "tool_use", "id": "p", "name": "probe_oauth", "input": {"domain": "example.com"}}]},
-                        {"stop_reason": "tool_use", "content": [sub(guide("made up quote here"), "a")]},
-                        {"stop_reason": "tool_use", "content": [sub(guide(), "b")]}])
+        """Scripted model in the Responses API shape: fetch, bad quote, then fix. No network."""
+        def fc(name, args, i): return {"type": "function_call", "name": name, "arguments": json.dumps(args), "call_id": i}
+        replies = iter([
+            {"output": [fc("fetch_page", {"url": URL}, "f1")]},
+            {"output": [fc("probe_oauth", {"domain": "example.com"}, "p1")]},
+            {"output": [fc("submit_guide", {"guide": guide("made up quote here")}, "s1")]},
+            {"output": [fc("submit_guide", {"guide": guide()}, "s2")]},
+        ])
+        sent = []
+        def api(payload):
+            sent.append(payload); return next(replies)
         log = []
         with tempfile.TemporaryDirectory() as d:
-            g = investigate("Example", emit=log.append, api=lambda p: next(replies), prober=lambda d_: [{"url": "u", "status": 404}], out_dir=d)
+            g = investigate("Example", emit=log.append, api=api, prober=lambda d_: [{"url": "u", "status": 404}],
+                            fetcher=lambda url: PAGE, out_dir=d)
             self.assertTrue((pathlib.Path(d) / "example.json").exists())
         self.assertEqual(g["claims"][0]["basis"], "documented")
         self.assertIn("Evidence check: 0/1 quotes found in retrieved pages", log)
+        # the repair message reached the model as a function_call_output for the rejected call
+        outs = [i for i in sent[-1]["input"] if i.get("type") == "function_call_output" and i["call_id"] == "s1"]
+        self.assertTrue(outs and "failed the quote check" in outs[0]["output"])
 
 class Library(unittest.TestCase):
     def test_every_guide_is_well_formed(self):
@@ -63,7 +70,7 @@ class Vercel(unittest.TestCase):
         spec = importlib.util.spec_from_file_location("fn", ROOT / "api" / "generate.py"); fn = importlib.util.module_from_spec(spec); spec.loader.exec_module(fn)
         s = ThreadingHTTPServer(("127.0.0.1", 0), fn.handler); threading.Thread(target=s.serve_forever, daemon=True).start()
         o = urllib.request.build_opener(urllib.request.ProxyHandler({})); base = f"http://127.0.0.1:{s.server_port}"
-        with mock.patch.object(server, "SERVERLESS", True), mock.patch.object(server, "ACCESS_CODE", ""), mock.patch.dict("os.environ", {"ANTHROPIC_API_KEY": "placeholder"}):
+        with mock.patch.object(server, "SERVERLESS", True), mock.patch.object(server, "ACCESS_CODE", ""), mock.patch.dict("os.environ", {"OPENAI_API_KEY": "placeholder"}):
             self.assertFalse(json.load(o.open(base + "/api/health"))["live"])
             with self.assertRaises(urllib.error.HTTPError) as e: o.open(urllib.request.Request(base + "/api/generate", data=b'{"query":"Figma"}'))
             self.assertEqual(e.exception.code, 503); e.exception.close()
