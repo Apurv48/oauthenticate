@@ -8,7 +8,7 @@ from agent import server
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 URL = "https://docs.example.com/oauth"
 def guide(quote="Apps must be reviewed before public use."):
-    return {"slug": "example", "name": "Example", "official_domains": ["example.com"], "official_docs": [URL], "verdict": {"level": "hard", "confidence": "high"},
+    return {"slug": "example", "name": "Example", "official_domains": ["example.com"], "verdict": {"level": "hard", "confidence": "high"},
             "milestones": [{"title": "m", "steps": [{"title": "s", "actor": "you", "claims": ["c1", "zz"]}]}],
             "claims": [{"id": "c1", "text": "t", "basis": "documented", "url": URL, "quote": quote}], "unknowns": []}
 PAGE = "Intro. **Apps must be [reviewed](https://x) before** public use. End."
@@ -63,7 +63,7 @@ class Vercel(unittest.TestCase):
         spec = importlib.util.spec_from_file_location("fn", ROOT / "api" / "generate.py"); fn = importlib.util.module_from_spec(spec); spec.loader.exec_module(fn)
         s = ThreadingHTTPServer(("127.0.0.1", 0), fn.handler); threading.Thread(target=s.serve_forever, daemon=True).start()
         o = urllib.request.build_opener(urllib.request.ProxyHandler({})); base = f"http://127.0.0.1:{s.server_port}"
-        with mock.patch.object(server, "SERVERLESS", True), mock.patch.object(server, "ACCESS_CODE", ""), mock.patch.dict("os.environ", {"VERCEL_OIDC_TOKEN": "placeholder"}):
+        with mock.patch.object(server, "SERVERLESS", True), mock.patch.object(server, "ACCESS_CODE", ""), mock.patch.dict("os.environ", {"ANTHROPIC_API_KEY": "placeholder"}):
             self.assertFalse(json.load(o.open(base + "/api/health"))["live"])
             with self.assertRaises(urllib.error.HTTPError) as e: o.open(urllib.request.Request(base + "/api/generate", data=b'{"query":"Figma"}'))
             self.assertEqual(e.exception.code, 503); e.exception.close()
@@ -75,13 +75,11 @@ class Safety(unittest.TestCase):
         for u in ("https://127.0.0.1/x", "http://example.com/x", "https://169.254.169.254/"):
             with self.assertRaises(ValueError): assert_public(u)
     def test_server_streams_and_guards(self):
-        from unittest import mock
         class T(server.H): run = staticmethod(lambda q, emit: (emit("working"), {"slug": "x", "name": q})[1])
         s = ThreadingHTTPServer(("127.0.0.1", 0), T); threading.Thread(target=s.serve_forever, daemon=True).start()
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         base = f"http://127.0.0.1:{s.server_port}"
-        with mock.patch.dict("os.environ", {"AI_GATEWAY_API_KEY": "placeholder"}):
-            out = opener.open(urllib.request.Request(base + "/api/generate", data=b'{"query":"Figma"}')).read().decode().splitlines()
+        out = opener.open(urllib.request.Request(base + "/api/generate", data=b'{"query":"Figma"}')).read().decode().splitlines()
         self.assertEqual([json.loads(l)["type"] for l in out], ["progress", "guide"])
         with self.assertRaises(urllib.error.HTTPError): opener.open(urllib.request.Request(base + "/api/generate", data=b"{}"))
         s.shutdown(); s.server_close()

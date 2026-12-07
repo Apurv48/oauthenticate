@@ -1,9 +1,16 @@
-"""Serve the guide library and public-document checklist."""
-import collections, json, os, pathlib, threading, time
+"""Web app with live generation.  ANTHROPIC_API_KEY=... python -m agent.server  ->  http://localhost:8000"""
+import collections, hmac, json, os, pathlib, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from .checklist import investigate
+from .investigate import investigate, ROOT
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent
+ACCESS_CODE = os.environ.get("ACCESS_CODE", "")
+SERVERLESS = bool(os.environ.get("VERCEL"))
+
+def unavailable():
+    """Why live generation is off, or None."""
+    if not os.environ.get("ANTHROPIC_API_KEY"): return "ANTHROPIC_API_KEY is not set on the server"
+    if SERVERLESS and not ACCESS_CODE: return "ACCESS_CODE is not set on the server (required on a public host, to protect your API credits)"
+    return None
 PER_HOUR = int(os.environ.get("MAX_PER_HOUR", "10"))
 recent, lock, running = collections.deque(), threading.Lock(), threading.Semaphore(2)
 
@@ -24,8 +31,7 @@ class H(BaseHTTPRequestHandler):
     def do_GET(self):
         path = self.path.split("?")[0]
         if path == "/": return self.send(200, (ROOT / "docs" / "index.html").read_bytes(), "text/html; charset=utf-8")
-        if path == "/api/health":
-            return self.send(200, json.dumps({"live": True, "needs_code": False, "mode": "public-docs"}).encode())
+        if path == "/api/health": return self.send(200, json.dumps({"live": not unavailable(), "reason": unavailable(), "needs_code": bool(ACCESS_CODE)}).encode())
         if path == "/api/guides": return self.send(200, json.dumps(all_guides()).encode())
         self.send(404, b'{"error":"not found"}')
     def do_POST(self):
@@ -37,6 +43,10 @@ class H(BaseHTTPRequestHandler):
             if not query: raise ValueError
         except Exception:
             return self.send(400, b'{"error":"send {\\"query\\": \\"app name or website\\"}"}')
+        if SERVERLESS and unavailable():
+            return self.send(503, json.dumps({"error": unavailable()}).encode())
+        if ACCESS_CODE and not hmac.compare_digest(str(body.get("code", "")).encode(), ACCESS_CODE.encode()):
+            return self.send(403, b'{"error":"wrong access code"}')
         with lock:
             now = time.time()
             while recent and now - recent[0] > 3600: recent.popleft()
@@ -48,7 +58,7 @@ class H(BaseHTTPRequestHandler):
             out, finished, t0 = threading.Lock(), threading.Event(), time.time()
             def line(o):
                 with out: self.wfile.write((json.dumps(o) + "\n").encode()); self.wfile.flush()
-            def heartbeat():
+            def heartbeat():                        # one model call can run for minutes with nothing to report
                 while not finished.wait(15):
                     try: line({"type": "progress", "message": f"Still working ({int(time.time() - t0)} s)"})
                     except OSError: return
@@ -63,5 +73,5 @@ class H(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", "8000"))
-    print(f"http://localhost:{port} (public documentation checklists)")
+    print(f"http://localhost:{port}  (live generation {'on' if os.environ.get('ANTHROPIC_API_KEY') else 'off: no ANTHROPIC_API_KEY'})")
     ThreadingHTTPServer(("0.0.0.0", port), H).serve_forever()

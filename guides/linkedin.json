@@ -301,12 +301,5 @@
   ],
   "investigated_at": "2026-12-05",
   "method": "web search + page fetch by a Claude agent session",
-  "tests": [],
-  "official_domains": [
-    "linkedin.com",
-    "microsoft.com"
-  ],
-  "official_docs": [
-    "https://learn.microsoft.com/en-us/linkedin/shared/authentication/authorization-code-flow"
-  ]
+  "tests": []
 }

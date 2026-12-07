@@ -476,11 +476,5 @@
     "Whether the November 30, 2026 'Standardized app authentication' feature changes anything required of apps whose users connect third-party accounts.",
     "Whether the conversations.history method page has dropped the non-Marketplace limit or the fetch simply missed the note."
   ],
-  "tests": [],
-  "official_domains": [
-    "slack.dev"
-  ],
-  "official_docs": [
-    "https://docs.slack.dev/authentication/installing-with-oauth"
-  ]
+  "tests": []
 }
