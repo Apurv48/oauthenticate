@@ -1,6 +1,6 @@
 import json, pathlib, tempfile, unittest, threading, urllib.request
 from http.server import ThreadingHTTPServer
-from agent.verify import verify_guide, shape_errors
+from agent.verify import verify_guide, shape_errors, completeness_errors
 from agent.investigate import investigate
 from agent.probe import assert_public
 from agent import server
@@ -8,9 +8,19 @@ from agent import server
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 URL = "https://docs.example.com/oauth"
 def guide(quote="Apps must be reviewed before public use."):
-    return {"slug": "example", "name": "Example", "official_domains": ["example.com"], "official_docs": [URL], "verdict": {"level": "hard", "confidence": "high"},
-            "milestones": [{"title": "m", "steps": [{"title": "s", "actor": "you", "claims": ["c1", "zz"]}]}],
-            "claims": [{"id": "c1", "text": "t", "basis": "documented", "url": URL, "quote": quote}], "unknowns": []}
+    """A complete guide: every section a library guide has, with the one sourced claim the tests check."""
+    estimates = [{"id": f"e{i}", "text": "Rough estimate.", "basis": "estimate", "note": "rough"} for i in range(7)]
+    return {"slug": "example", "name": "Example", "official_domains": ["example.com"], "official_docs": [URL],
+            "developer_portal": "https://docs.example.com/apps", "own_app_advice": "Create your own app for testing.",
+            "verdict": {"level": "hard", "confidence": "high", "who_can_connect_without_review": "Test users only",
+                        "hands_on": "About 20 minutes", "calendar_wait": "None", "cost": "Free"},
+            "milestones": [{"title": "m", "steps": [{"title": "s", "actor": "you", "claims": ["c1", "zz"]}]},
+                           {"title": "m2", "steps": []}],
+            "requirements": [{"item": "An account", "needed_for": "registration", "claims": ["c1"]}],
+            "gotchas": [{"title": "g1", "detail": "d", "claims": ["c1"]}, {"title": "g2", "detail": "d", "claims": ["c1"]}],
+            "blockers": [{"symptom": "s1", "what_to_do": "w1"}, {"symptom": "s2", "what_to_do": "w2"}],
+            "claims": [{"id": "c1", "text": "t", "basis": "documented", "url": URL, "quote": quote}] + estimates,
+            "unknowns": []}
 PAGE = "Intro. **Apps must be [reviewed](https://x) before** public use. End."
 
 class Verify(unittest.TestCase):
@@ -26,6 +36,16 @@ class Verify(unittest.TestCase):
     def test_third_party_is_not_documented(self):
         g = guide(); g["official_domains"] = ["other.com"]; verify_guide(g, {URL: PAGE})
         self.assertEqual(g["claims"][0]["basis"], "reported")
+
+class Completeness(unittest.TestCase):
+    def test_complete_guide_passes(self):
+        self.assertEqual(completeness_errors(guide()), [])
+    def test_thin_guide_is_sent_back(self):
+        g = guide(); g.pop("own_app_advice"); g["claims"] = g["claims"][:2]; g["blockers"] = []
+        errs = completeness_errors(g)
+        self.assertIn("own_app_advice is required", errs)
+        self.assertIn("write at least 8 claims", errs)
+        self.assertIn("write at least 2 blockers", errs)
 
 class Agent(unittest.TestCase):
     def test_loop_repairs_bad_quote(self):

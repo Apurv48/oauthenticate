@@ -5,7 +5,7 @@ Usage:  OPENAI_API_KEY=... python -m agent.investigate "Figma"
 """
 import datetime, html, json, os, pathlib, re, sys, time, urllib.request, urllib.error
 from . import probe as probe_mod
-from .verify import verify_guide, shape_errors, official_doc_errors
+from .verify import verify_guide, shape_errors, completeness_errors, official_doc_errors
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 MODEL = os.environ.get("OPENAI_MODEL", "gpt-6.2-astra")
@@ -26,6 +26,7 @@ from a page you fetched with fetch_page (search snippets are not enough). A prog
 the ones it cannot find. Where you found nothing, say so in unknowns. If the app offers no OAuth for third parties,
 say that in the verdict. Also include "official_domains": the provider's own domains. Include official_docs URLs for fetched provider pages cited by documented claims.
 
+Depth requirement: the guide must match the library guides in depth. Include developer_portal (an https link), own_app_advice, every verdict field, 10 to 20 claims, 2 to 3 milestones, 2 to 6 gotchas, 2 to 4 blockers and at least one requirement.
 """ + SPEC
 
 TOOLS = [
@@ -79,7 +80,7 @@ def investigate(query: str, emit=print, api=call_api, prober=probe_mod.probe, fe
     query = query.strip()[:200]
     today = datetime.date.today().isoformat()
     messages = [{"role": "user", "content": f"Today is {today}. Investigate this app (name or website): {query!r}"
-                 + (" Time is limited: finish within about three minutes, skip anything non-essential, and keep the guide compact (at most 12 claims)." if SERVERLESS else "")}]
+                 + (" Time is limited: finish within about three minutes, and skip non-essential pages." if SERVERLESS else "")}]
     pages, observations, fetches, repaired, nudged = {}, [], 0, False, False
     started = time.time()
     emit(f"Starting investigation of {query}")
@@ -126,7 +127,7 @@ def investigate(query: str, emit=print, api=call_api, prober=probe_mod.probe, fe
                 if isinstance(g, str):
                     try: g = json.loads(g)
                     except ValueError: g = {}
-                errors = shape_errors(g)
+                errors = shape_errors(g) + completeness_errors(g)
                 if not errors:
                     report = verify_guide(g, pages)
                     emit(f"Evidence check: {report['passed']}/{report['checked']} quotes found in retrieved pages")

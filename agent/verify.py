@@ -96,3 +96,22 @@ def shape_errors(g: dict) -> list:
             if s.get("actor") not in ("agent", "you", "provider"):
                 e.append(f"step '{s.get('title')}' actor must be agent|you|provider")
     return e
+
+
+def completeness_errors(g: dict) -> list:
+    """A searched app's guide must carry what a library guide carries: portal link, own-app advice, verdict, depth."""
+    e = []
+    if not str(g.get("developer_portal", "")).startswith("https://"):
+        e.append("developer_portal must be the https link where the developer creates the app")
+    if not g.get("own_app_advice"):
+        e.append("own_app_advice is required")
+    verdict = g.get("verdict") if isinstance(g.get("verdict"), dict) else {}
+    for k in ("who_can_connect_without_review", "hands_on", "calendar_wait", "cost"):
+        if not verdict.get(k):
+            e.append(f"verdict.{k} is required")
+    for key, least in (("claims", 8), ("milestones", 2), ("gotchas", 2), ("blockers", 2)):
+        if len(g.get(key) or []) < least:
+            e.append(f"write at least {least} {key}")
+    if not g.get("requirements"):
+        e.append("list at least one requirement")
+    return e
