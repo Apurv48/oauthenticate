@@ -1,9 +1,10 @@
-"""Find provider documentation and extract a cited checklist without model or search APIs."""
+"""Extract a cited checklist from provider docs, optionally discovering URLs with Tavily."""
 import datetime
 import html
 import http.client
 import ipaddress
 import json
+import os
 import re
 import socket
 import ssl
@@ -71,7 +72,7 @@ TOPICS = [
      "Find the provider’s OAuth app registration instructions."),
     ("Configure redirects and scopes", r"\b(redirect (uri|url)|callback url|requested scopes?|required scopes?)\b",
      "Confirm the redirect URL and the permissions your integration needs."),
-    ("Who can install", r"(?=.*\b(install\w*|authoriz\w*|connect)\b)(?=.*\b(admin\w*|users?|accounts?|workspace|permissions?|unverified|listed)\b)",
+    ("Who can install", r"(?=.*\b(install\w*|authoriz(?:e|ing)|connect)\b)(?=.*\b(admin\w*|owners?|super admins?|only users|any user|users? (?:can|must)|installation permissions?)\b)",
      "Confirm which users can install your app before it is reviewed."),
     ("Approval wait", r"(?=.*\b(review|approval|verification|certification)\b)(?=.*\b(days?|weeks?|months?|hours?|business days?)\b)",
      "No approval timeline found in the pages checked."),
@@ -146,8 +147,31 @@ def provider(query, deadline):
     return domain, domain, [url]
 
 
+def tavily_urls(domain, missing, key, deadline):
+    payload = {"query": f"{domain} OAuth developer documentation: " + ", ".join(missing),
+               "include_domains": [domain], "search_depth": "basic", "max_results": 4,
+               "include_answer": False, "include_raw_content": False}
+    conn = http.client.HTTPSConnection("api.tavily.com", timeout=min(5, max(.1, deadline - time.monotonic())))
+    try:
+        conn.request("POST", "/search", body=json.dumps(payload), headers={
+            "Authorization": "Bearer " + key, "Content-Type": "application/json"})
+        response = conn.getresponse()
+        if response.status != 200:
+            raise ValueError("Search unavailable")
+        data = json.loads(response.read(128000))
+        results = data.get("results") if isinstance(data, dict) else None
+        if not isinstance(results, list):
+            raise ValueError("Invalid search response")
+        return [item["url"] for item in results[:4]
+                if isinstance(item, dict) and isinstance(item.get("url"), str)]
+    finally:
+        conn.close()
+
+
 def discover(query, emit, fetch):
     deadline = time.monotonic() + 43
+    key = os.environ.get("TAVILY_API_KEY", "").strip()
+    crawl_deadline = deadline - 14 if key else deadline
     try:
         name, domain, start = provider(query, deadline)
     except (OSError, http.client.HTTPException, json.JSONDecodeError) as exc:
@@ -167,14 +191,14 @@ def discover(query, emit, fetch):
     root = "https://" + urlsplit(start[0]).netloc
     for path in ("/llms.txt","/docs/llms.txt","/sitemap.xml"):
         add(2, root + path)
-    while queue and len(seen) < 14 and len(pages) < 3 and time.monotonic() < deadline - 2:
+    while queue and len(seen) < 14 and len(pages) < 3 and time.monotonic() < crawl_deadline - 2:
         queue.sort(key=lambda item: item[0])
         _, url = queue.pop(0)
         if url in seen:
             continue
         seen.add(url)
         try:
-            final, raw = fetch(url, deadline)
+            final, raw = fetch(url, crawl_deadline)
             if not owned(final):
                 continue
             content, links = unpack(final, raw)
@@ -195,6 +219,36 @@ def discover(query, emit, fetch):
             add(priority, dest)
             if priority == 3 and "developer" in dest:
                 add(2, urljoin(dest, "/llms.txt"))
+    missing = {title: pattern for title, pattern, _ in TOPICS
+               if not any(excerpt(body, pattern) for body in pages.values())}
+    if key and missing and time.monotonic() < deadline - 2:
+        emit("Searching official provider pages with Tavily for: " + ", ".join(missing))
+        try:
+            urls = tavily_urls(domain, missing, key, deadline)
+        except ERRORS:
+            emit("Tavily unavailable. Continuing with direct provider documentation.")
+            urls = []
+        for url in urls:
+            if not missing or time.monotonic() >= deadline - 1:
+                break
+            try:
+                if url in seen or not owned(url):
+                    continue
+                seen.add(url)
+                final, raw = fetch(url, deadline)
+                if not owned(final) or final in pages:
+                    continue
+                content, _ = unpack(final, raw)
+                if not (DOC_WORDS.search(content) or (pages and RANK.search(final))):
+                    continue
+                found = [title for title, pattern in missing.items() if excerpt(content, pattern)]
+                if found:
+                    pages[final] = content
+                    emit("Read provider documentation: " + final)
+                    for title in found:
+                        del missing[title]
+            except ERRORS:
+                continue
     if not any(DOC_WORDS.search(body) for body in pages.values()):
         raise ValueError("No readable OAuth setup page found. Paste a direct link to the provider’s OAuth documentation.")
     return name, domain, pages
