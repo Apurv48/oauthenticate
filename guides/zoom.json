@@ -296,5 +296,12 @@
   ],
   "investigated_at": "2026-12-05",
   "method": "web search + page fetch by a Claude agent session",
-  "tests": []
+  "tests": [],
+  "official_domains": [
+    "zoom.us"
+  ],
+  "official_docs": [
+    "https://developers.zoom.us/docs/integrations/oauth/",
+    "https://developers.zoom.us/docs/distribute/app-review-process/"
+  ]
 }

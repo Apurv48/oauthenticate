@@ -4,6 +4,8 @@
 {
   "slug": "slack", "name": "Slack", "website": "https://slack.com",
   "developer_portal": "https://…",           // where the developer goes to create the app
+  "official_domains": ["slack.com", "slack.dev"], // provider-owned domains
+  "official_docs": ["https://docs.slack.dev/authentication/installing-with-oauth/"], // required docs, cited below
   "investigated_at": "2026-12-04",
   "method": "web search + page fetch by research agent",
   "verdict": {
@@ -36,6 +38,7 @@
 ```
 
 Rules:
+- Every guide must include at least one HTTPS `official_docs` URL whose host is in `official_domains`, and cite that same page in a `documented` claim. Live guides are accepted only when the claim's quote matches text fetched from that official page.
 - `documented` = official provider page that you fetched. `reported` = third party / forum. `observed` = you saw it happen yourself. `estimate` = your judgement. `unverified` = believed but no source found.
 - Never put words in `quote` that you did not see verbatim in the fetched page. If the fetch tool paraphrases, ask it for the exact sentence; if you cannot get it, downgrade the claim.
 - Every time/cost/wait number must trace to a claim; if no official number exists say so and label any figure `estimate`.

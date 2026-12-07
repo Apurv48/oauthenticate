@@ -1,8 +1,9 @@
 # What was checked, corrected, and left open
 
-Checked 2026-12-05 by fetching the cited pages again and comparing the returned sentences with the guide.
-Limits: the fetch tool returns a model-mediated rendering of a page, not raw bytes; only the sample below
-was re-checked; the rest rests on a single research pass. No provider account was created.
+Checked 2026-12-05 by fetching the cited pages again and comparing the returned sentences with the guide; Reddit's
+official access pages were additionally opened on 2026-12-06. Limits: the fetch tool returns a model-mediated
+rendering of a page, not raw bytes; only the sample below was re-checked; the rest rests on a single research pass.
+No provider account was created.
 
 ## Re-checked sample
 
@@ -17,6 +18,8 @@ was re-checked; the rest rests on a single research pass. No provider account wa
 | Gmail g3: restricted verification estimated at 6 weeks, not guaranteed | matches |
 | Gmail g10, g11: 100 test users; 7-day expiry | matches, **but incomplete** (see below) |
 | Zoom z3: authorization URL valid 4 weeks | matches |
+| Reddit r3, r4: Data API is for approved developers; commercial use needs permission | matches official Reddit Help page, opened 2026-12-06 |
+| Reddit r5: existing apps face registration transition starting 2027-01-12 | matches official Reddit Developer registration page, opened 2026-12-06 |
 
 ## Corrected
 
@@ -33,8 +36,9 @@ was re-checked; the rest rests on a single research pass. No provider account wa
 
 ## Could not verify
 
-- **Reddit:** no official policy page surfaced; a search restricted to Reddit's help domains was rejected by the
-  tool. The "approval required" statement is third-party (n8n docs) and labelled so. Confidence: low.
+- **Reddit:** current official docs are now linked. They require permission and a contract for commercial use,
+  but do not establish a blanket manual approval step before every app is created or publish a commercial review
+  duration. Older n8n guidance remains labeled as third-party context. Confidence: low.
 - LinkedIn's "Increasing Access" page failed to load; vetted-tier timelines and call limits remain unknown.
 - Google's pages give no assessment price or duration.
 - No official review duration for Zoom Marketplace or GitHub publisher verification.

@@ -4,6 +4,6 @@
   "buildCommand": "",
   "outputDirectory": "docs",
   "functions": {
-    "api/*.py": { "maxDuration": 300, "includeFiles": "{agent,guides,docs}/**" }
+    "api/*.py": { "maxDuration": 60, "includeFiles": "{agent,guides,docs}/**" }
   }
 }

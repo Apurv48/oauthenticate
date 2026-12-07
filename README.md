@@ -1,81 +1,31 @@
 # OAuth Launch Guides
 
-Look up an app, get a shareable guide to taking **your own** provider OAuth app from "works for me" to
-"works for my users": difficulty, hands-on effort, calendar wait, blockers, and which steps an agent can do.
+[Open the Vercel app](https://oauthenticate.vercel.app/)
 
-- Hosted page: https://claude.ai/artifact/GT1Lq7LEKdNFzimuo3uN1f (private: the owner's current plan does not allow sharing it more widely, so use the repository to review)
-- Library: GitHub, Slack, Gmail, Zoom, LinkedIn, Reddit (`guides/*.json`)
-- Evidence log: [docs/VERIFICATION.md](docs/VERIFICATION.md)
+Search seven curated guides for GitHub, Gmail, Slack, Notion, Zoom, LinkedIn and Reddit. Enter another provider's name, website or OAuth documentation URL to investigate it live. Each guide starts with a next action and separates developer effort from provider waiting time.
 
-## The problem
+## Run locally
 
-A provider OAuth app is the developer's registration with the provider (client ID, secret, redirect URL,
-scopes). Each end user grants that one app access to their own account; the integration stores a token per user.
-So review status, rate limits and policy violations attach to the app and hit every user at once. A managed app
-(for example Composio's) removes setup but shares that identity and quota with others.
+Use Python 3.10 or later from the repository root.
 
-The developer's real question is not "which buttons do I click" but "**can my users connect, when, and what could
-stop that?**"
-
-## Decisions
-
-- **Guides are organised by who can connect**, not by documentation section: yourself, pilot users, anyone.
-  The waits and blockers differ at each stage.
-- **Every step has an actor**: agent, you, or provider. "Copy agent handoff" turns this into a prompt for a coding
-  agent that stops at identity, money, legal acceptance and submission.
-- **Every claim has a basis** (provider docs, third party, estimate, not verified). For live guides a program, not
-  the model, checks that each quote is in text that was actually retrieved, and downgrades it otherwise.
-- **Contrasting apps** over volume: self-serve (GitHub), terms and usage gates (Slack), tiered verification plus
-  assessment (Gmail), review before outsiders (Zoom), product vetting (LinkedIn), poorly verifiable gate (Reddit).
-- **Difficulty** means: easy = outside users with no review; moderate = a short or optional process;
-  hard = review or major constraint before a real launch; gated = needs the provider's yes with no self-serve route
-  for the main use. These are judgement calls (LinkedIn's self-serve sign-in and posting are open).
-- No dependencies beyond Python 3.10+.
-
-## Run it
-
-```bash
-python -m unittest discover -s tests -t .      # no network, no key
-python scripts/build.py                        # guides -> docs/index.html and dist/artifact.html
-
-export OPENAI_API_KEY=...                      # your key; the built-in web search tool must be available to it
-python -m agent.server                         # http://localhost:8000, submit any app
-python -m agent.investigate "Figma"            # or from the terminal
-python -m agent.batch --limit 5                # work through apps/backlog.txt toward 100
+```sh
+python scripts/build.py
+python -m unittest discover -s tests
+python -m agent.server
 ```
 
-Each live run costs API tokens plus web searches. Before exposing the server, set `ACCESS_CODE` and
-`MAX_PER_HOUR`. The `Dockerfile` runs it on any container host. `docs/index.html` is a static copy of the library
-that GitHub Pages can serve (no live generation there).
+Open http://localhost:8000. The public server reads official provider documentation without an API key. Optionally set `TAVILY_API_KEY` for one basic, domain-restricted search when direct discovery leaves unanswered questions. Keep pay-as-you-go disabled for free-tier use. The OpenAI investigator is a separate optional CLI.
 
-## Deploy on Vercel
+## Product decisions and evidence
 
-Import the repository with **Root Directory** left at the repository root, then add two environment variables
-and redeploy: `OPENAI_API_KEY` (an OpenAI API key with billing enabled) and `ACCESS_CODE` (any
-password; visitors type it before generating). `https://<your-app>.vercel.app/api/health` should say `"live": true`.
-Functions stop at 300 s on the Hobby plan, so runs there read fewer pages. Generated guides are not kept on the
-server: use Copy or Download to share them.
+Curated guides cover different launch decisions, including a GitHub pilot, a Slack commercial rollout, Gmail restricted scopes and Notion page access. Follow the first unfinished checklist step. Progress on library guides is local to the browser. Live investigations extract cited passages, log actual research activity and label missing evidence. The agent researches public pages. The developer signs in, registers credentials, tests consent and submits any review.
 
-## How live generation works
+Copy share link creates a compressed snapshot inside the URL fragment. A recipient can open the snapshot without access to the original browser. Download Markdown for an offline copy. No shared database is required.
 
-Server: Claude searches and fetches official docs, probes public OAuth/MCP metadata, submits a structured guide;
-the quote check runs; failures go back to the agent for one repair; the result is saved to `guides/generated/`.
+## Verification and limitations
 
-Hosted page: the same idea using the viewer's Claude account plus the **Parallel Search** connector
-(Settings → Connectors). Without the connector it offers a draft from model memory, labelled unverified.
+[Research evidence](docs/VERIFICATION.md). For Notion, the authorization guide documents the fixed installation scope and distinguishes direct authorization from Marketplace listing. The public developer portal returned a JavaScript requirement to the text reader. No authenticated setup was performed. The 1–3 hour setup figure is a planning estimate.
 
-## Limitations
+An extracted quote establishes what a page says. Its applicability to a particular app still needs human review. The live research path can miss JavaScript-only pages, ambiguous provider names and documentation on other domains. Paste an official documentation URL to narrow the search. Unknown effort and approval duration stay visible. Vercel functions use a 60-second ceiling.
 
-- The server agent has **not** been run against the real API, and the hosted page's live path has **not** been run
-  with the real connector. See the status table in the evidence log.
-- Hosted live generation needs a signed-in Claude viewer. Connector-using pages may not be publicly shareable;
-  for anonymous reviewers, deploy the server.
-- A matched quote proves the words exist, not that they support the claim. A human should check anything costly.
-- No provider setup was attempted. Effort figures are estimates.
-- Guides go stale (several rules cited changed in the last six months). There is no scheduled re-check yet.
-- 6 of 100 guides. `apps/backlog.txt` is a list of names only.
-
-## Next
-
-Re-verify quotes on a schedule and flag drift; add a browser agent that walks app creation up to the first
-human-only step; collect real approval durations from developers to replace estimates.
+Deploy the repository root as a Vercel project. The build artifacts in `docs/` are generated from `web/app.html` and `guides/` with `scripts/build.py`.

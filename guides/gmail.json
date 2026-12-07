@@ -384,5 +384,11 @@
   ],
   "investigated_at": "2026-12-05",
   "method": "web search + page fetch by a Claude agent session",
-  "tests": []
+  "tests": [],
+  "official_domains": [
+    "google.com"
+  ],
+  "official_docs": [
+    "https://developers.google.com/workspace/gmail/api/auth/scopes"
+  ]
 }

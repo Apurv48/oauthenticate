@@ -5,39 +5,40 @@
   "developer_portal": "https://www.reddit.com/prefs/apps",
   "verdict": {
     "level": "gated",
-    "headline": "Plan on asking Reddit for approval before you can even create a new app; we could not read Reddit's own policy page, so confirm this first.",
-    "who_can_connect_without_review": "Probably nobody through a newly created app.",
-    "hands_on": "1-2 h to write a request (estimate)",
-    "calendar_wait": "unknown",
+    "headline": "Reddit's current guidance distinguishes non-commercial Data API access from commercial use, which requires Reddit's permission and a contract.",
+    "who_can_connect_without_review": "Developers may sign up for non-commercial Data API use. Commercial products need Reddit's permission; access is not guaranteed.",
+    "hands_on": "1-2 h for initial OAuth integration (estimate; provider publishes no setup-time figure)",
+    "calendar_wait": "No official review duration found; commercial access may depend on Reddit's approval and contract.",
     "cost": "unknown for commercial use",
     "confidence": "low"
   },
   "own_app_advice": "Do not put Reddit on a launch-critical path. If an integration platform offers a managed Reddit app, ask them what use it is approved for.",
   "milestones": [
     {
-      "title": "Get permission",
-      "unlocks": "the right to create an app",
-      "hands_on": "1-2 h (estimate)",
+      "title": "Confirm the right access path",
+      "unlocks": "Data API access appropriate to your use case",
+      "hands_on": "1-2 h to assess and prepare (estimate)",
       "wait": "unknown",
       "optional": false,
       "steps": [
         {
-          "title": "Read Reddit's Responsible Builder Policy yourself",
-          "detail": "Our tools could not retrieve it. Treat everything below as second-hand until you have.",
+          "title": "Read Reddit's official developer access and use rules",
+          "detail": "For non-commercial Data API use, follow Reddit's sign-up path. For a commercial or monetized product, request Reddit's permission and contract before launch.",
           "actor": "you",
           "claims": [
-            "r2"
+            "r3",
+            "r4"
           ]
         },
         {
-          "title": "Draft the access request",
-          "detail": "State who you are, subreddits and endpoints, expected volume, whether use is commercial, how data is stored and deleted, and whether any model sees or trains on it.",
+          "title": "Prepare a permission request if use is commercial",
+          "detail": "Explain the product, endpoints and expected volume, commercial model, data handling and deletion, and any AI processing. Use Reddit's official contact route.",
           "actor": "agent",
           "claims": []
         },
         {
-          "title": "Submit and wait",
-          "detail": "Use the request route linked from Reddit's policy page.",
+          "title": "Submit the request and wait for Reddit",
+          "detail": "Reddit does not publish a review-time estimate in the cited docs. Do not promise a launch date before permission and contract terms are settled.",
           "actor": "you",
           "claims": [
             "r2"
@@ -63,27 +64,29 @@
   ],
   "requirements": [
     {
-      "item": "Manual approval before creating a new app",
-      "needed_for": "everything",
+      "item": "Reddit permission and contract for commercial use; sign-up for non-commercial Data API use",
+      "needed_for": "commercial Data API use or any use requiring approved developer access",
       "claims": [
-        "r1",
-        "r2"
+        "r3",
+        "r4"
       ]
     }
   ],
   "gotchas": [
     {
       "title": "Old tutorials are wrong",
-      "detail": "Guides that say 'create a script app in two minutes' predate the reported November 2025 change.",
+      "detail": "Older OAuth app tutorials may not reflect Reddit's current access and registration requirements. Check the official policy and developer pages before relying on their app-creation steps.",
       "claims": [
-        "r1"
+        "r1",
+        "r3",
+        "r5"
       ]
     }
   ],
   "blockers": [
     {
-      "symptom": "App creation is refused or shows a policy notice",
-      "what_to_do": "This matches the reported gate. Submit the access request rather than creating more accounts.",
+      "symptom": "Your intended commercial use is not approved or the app-registration path has changed",
+      "what_to_do": "Use Reddit's official contact route for permission and contract questions. For existing Data API apps, follow the Developer Platform registration instructions and deadline.",
       "email": {
         "to": "the API access request route linked from Reddit's Responsible Builder Policy",
         "subject": "API access request: <PRODUCT>",
@@ -102,24 +105,54 @@
     },
     {
       "id": "r2",
-      "text": "Manual approval is required before creating new apps.",
+      "text": "A third-party integration guide reports manual approval before creating new apps; Reddit's official source confirms approval for commercial use but does not establish a blanket pre-creation approval requirement.",
       "basis": "reported",
       "url": "https://docs.n8n.io/integrations/builtin/credentials/reddit.md",
       "quote": "Now, Reddit require manual approval before you can create new apps.",
-      "note": "Official Reddit page did not surface in search and a domain-restricted search was rejected by the tool."
+      "note": "Third-party report; scope is narrower in Reddit's current official guidance."
+    },
+    {
+      "id": "r3",
+      "text": "Reddit describes the Data API as access for approved developers.",
+      "basis": "documented",
+      "url": "https://support.reddithelp.com/hc/en-us/articles/14945211791892-Developer-Platform-Accessing-Reddit-Data",
+      "quote": "Reddit’s Data API allows approved developers the ability to access and modify Reddit data programmatically"
+    },
+    {
+      "id": "r4",
+      "text": "Commercial use of Reddit developer services requires Reddit's permission.",
+      "basis": "documented",
+      "url": "https://support.reddithelp.com/hc/en-us/articles/14945211791892-Developer-Platform-Accessing-Reddit-Data",
+      "quote": "You cannot use any Reddit developer tools and services for commercial purposes without first getting our permission."
+    },
+    {
+      "id": "r5",
+      "text": "Reddit says existing Data API apps must register with its Developer Platform starting January 12, 2027 to avoid API-access removal.",
+      "basis": "documented",
+      "url": "https://developers.reddit.com/app-registration",
+      "quote": "Starting January 12, 2027, we’ll begin removing API access for apps and users that haven’t registered or engaged with the Reddit Developer Platform Team."
     }
   ],
   "unknowns": [
-    "Official policy text, approval criteria and wait time.",
+    "Commercial approval eligibility, terms, and review duration.",
     "Commercial pricing and rate limits.",
-    "Whether existing apps are affected."
+    "How Reddit will assess individual commercial access requests and how long those reviews take."
   ],
   "tests": [
     {
-      "what": "Tried to locate Reddit's own policy page with web search, including a search restricted to Reddit's help domains.",
-      "result": "No official page surfaced; the restricted search was rejected. We did not try to get around this."
+      "what": "Read Reddit's official developer access, commercial-use, and app-registration pages.",
+      "result": "Official guidance distinguishes non-commercial sign-up from commercial permission and contract; no commercial review duration is published. Did not create an account or submit a request."
     }
   ],
-  "investigated_at": "2026-12-05",
-  "method": "web search + page fetch by a Claude agent session"
+  "investigated_at": "2026-12-06",
+  "method": "official Reddit developer and Data API docs reviewed; cited quotes matched manually",
+  "official_domains": [
+    "reddit.com",
+    "reddithelp.com"
+  ],
+  "official_docs": [
+    "https://www.reddit.com/dev/api/oauth/",
+    "https://support.reddithelp.com/hc/en-us/articles/14945211791892-Developer-Platform-Accessing-Reddit-Data",
+    "https://developers.reddit.com/app-registration"
+  ]
 }

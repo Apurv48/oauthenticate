@@ -405,5 +405,11 @@
     "Whether GitHub Apps are fully unaffected by OAuth app access restrictions; the fetched restrictions page did not give a sentence saying so.",
     "Whether the app-registration menu labels have changed recently for GitHub Apps; only the OAuth app creation page was fetched."
   ],
-  "tests": []
+  "tests": [],
+  "official_domains": [
+    "github.com"
+  ],
+  "official_docs": [
+    "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps"
+  ]
 }

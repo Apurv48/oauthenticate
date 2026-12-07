@@ -58,16 +58,35 @@ def verify_guide(guide: dict, pages: dict) -> dict:
     guide["verification"] = {"quotes_checked": report["checked"], "quotes_matched": report["passed"]}
     return report
 
+def official_doc_errors(guide: dict) -> list[str]:
+    """Require a fetched, quote-checked provider source linked from the guide."""
+    docs = {url_key(u) for u in guide.get("official_docs", []) if isinstance(u, str)}
+    ok = any(
+        c.get("basis") == "documented"
+        and url_key(c.get("url", "")) in docs
+        and is_official(c.get("url", ""), guide.get("official_domains") or [])
+        and "quote matched" in c.get("checked", {}).get("result", "")
+        for c in guide.get("claims", [])
+    )
+    return [] if ok else ["at least one official_docs URL must be a documented claim with a quote matched in fetched provider text"]
+
 def _referrers(g):
     for m in g.get("milestones", []):
         yield from m.get("steps", [])
     yield from g.get("requirements", [])
     yield from g.get("gotchas", [])
 
-REQUIRED = ["slug", "name", "verdict", "milestones", "claims", "unknowns"]
+REQUIRED = ["slug", "name", "verdict", "milestones", "claims", "unknowns", "official_domains", "official_docs"]
 
 def shape_errors(g: dict) -> list:
     e = [f"missing '{k}'" for k in REQUIRED if k not in g]
+    domains = g.get("official_domains") if isinstance(g.get("official_domains"), list) else []
+    docs = g.get("official_docs") if isinstance(g.get("official_docs"), list) else []
+    provider_docs = {url_key(u) for u in docs if isinstance(u, str) and urlsplit(u).scheme == "https" and is_official(u, domains)}
+    if not provider_docs:
+        e.append("official_docs must contain an HTTPS URL on an official_domains host")
+    if not any(c.get("basis") == "documented" and url_key(c.get("url", "")) in provider_docs for c in g.get("claims", [])):
+        e.append("cite an official_docs URL as a documented claim")
     if g.get("verdict", {}).get("level") not in ("easy", "moderate", "hard", "gated"):
         e.append("verdict.level must be easy|moderate|hard|gated")
     if not re.fullmatch(r"[a-z0-9-]{1,60}", str(g.get("slug", ""))):

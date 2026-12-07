@@ -8,7 +8,7 @@ from agent import server
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 URL = "https://docs.example.com/oauth"
 def guide(quote="Apps must be reviewed before public use."):
-    return {"slug": "example", "name": "Example", "official_domains": ["example.com"], "verdict": {"level": "hard", "confidence": "high"},
+    return {"slug": "example", "name": "Example", "official_domains": ["example.com"], "official_docs": [URL], "verdict": {"level": "hard", "confidence": "high"},
             "milestones": [{"title": "m", "steps": [{"title": "s", "actor": "you", "claims": ["c1", "zz"]}]}],
             "claims": [{"id": "c1", "text": "t", "basis": "documented", "url": URL, "quote": quote}], "unknowns": []}
 PAGE = "Intro. **Apps must be [reviewed](https://x) before** public use. End."
@@ -64,18 +64,23 @@ class Library(unittest.TestCase):
                 if c["basis"] in ("documented", "reported"): self.assertTrue(c["url"].startswith("https://") and c["quote"], f"{f.name} {c['id']}")
 
 class Vercel(unittest.TestCase):
-    def test_function_files_serve_and_require_code(self):
-        import importlib.util, urllib.error
-        from unittest import mock
-        spec = importlib.util.spec_from_file_location("fn", ROOT / "api" / "generate.py"); fn = importlib.util.module_from_spec(spec); spec.loader.exec_module(fn)
-        s = ThreadingHTTPServer(("127.0.0.1", 0), fn.handler); threading.Thread(target=s.serve_forever, daemon=True).start()
-        o = urllib.request.build_opener(urllib.request.ProxyHandler({})); base = f"http://127.0.0.1:{s.server_port}"
-        with mock.patch.object(server, "SERVERLESS", True), mock.patch.object(server, "ACCESS_CODE", ""), mock.patch.dict("os.environ", {"OPENAI_API_KEY": "placeholder"}):
-            self.assertFalse(json.load(o.open(base + "/api/health"))["live"])
-            with self.assertRaises(urllib.error.HTTPError) as e: o.open(urllib.request.Request(base + "/api/generate", data=b'{"query":"Figma"}'))
-            self.assertEqual(e.exception.code, 503); e.exception.close()
-        self.assertGreaterEqual(len(json.load(o.open(base + "/api/guides"))), 6)
-        s.shutdown(); s.server_close()
+    def test_function_serves_free_research(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("fn", ROOT / "api" / "generate.py")
+        fn = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(fn)
+        s = ThreadingHTTPServer(("127.0.0.1", 0), fn.handler)
+        threading.Thread(target=s.serve_forever, daemon=True).start()
+        try:
+            opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+            base = f"http://127.0.0.1:{s.server_port}"
+            health = json.load(opener.open(base + "/api/health"))
+            self.assertTrue(health["live"])
+            self.assertFalse(health["needs_code"])
+            self.assertGreaterEqual(len(json.load(opener.open(base + "/api/guides"))), 6)
+        finally:
+            s.shutdown()
+            s.server_close()
 
 class Safety(unittest.TestCase):
     def test_probe_refuses_private(self):
