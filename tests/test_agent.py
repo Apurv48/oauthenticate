@@ -29,20 +29,27 @@ class Verify(unittest.TestCase):
 
 class Agent(unittest.TestCase):
     def test_loop_repairs_bad_quote(self):
-        """Scripted model: fetch, bad quote, then fix. No network."""
-        fetched = [{"type": "server_tool_use", "name": "web_fetch", "input": {"url": URL}},
-                   {"type": "web_fetch_tool_result", "content": {"type": "web_fetch_result", "url": URL, "content": {"source": {"type": "text", "data": PAGE}}}}]
-        sub = lambda g, i: {"type": "tool_use", "id": i, "name": "submit_guide", "input": {"guide": g}}
-        replies = iter([{"stop_reason": "pause_turn", "content": fetched},
-                        {"stop_reason": "tool_use", "content": [{"type": "tool_use", "id": "p", "name": "probe_oauth", "input": {"domain": "example.com"}}]},
-                        {"stop_reason": "tool_use", "content": [sub(guide("made up quote here"), "a")]},
-                        {"stop_reason": "tool_use", "content": [sub(guide(), "b")]}])
+        """Scripted model in the Responses API shape: fetch, bad quote, then fix. No network."""
+        def fc(name, args, i): return {"type": "function_call", "name": name, "arguments": json.dumps(args), "call_id": i}
+        replies = iter([
+            {"output": [fc("fetch_page", {"url": URL}, "f1")]},
+            {"output": [fc("probe_oauth", {"domain": "example.com"}, "p1")]},
+            {"output": [fc("submit_guide", {"guide": guide("made up quote here")}, "s1")]},
+            {"output": [fc("submit_guide", {"guide": guide()}, "s2")]},
+        ])
+        sent = []
+        def api(payload):
+            sent.append(payload); return next(replies)
         log = []
         with tempfile.TemporaryDirectory() as d:
-            g = investigate("Example", emit=log.append, api=lambda p: next(replies), prober=lambda d_: [{"url": "u", "status": 404}], out_dir=d)
+            g = investigate("Example", emit=log.append, api=api, prober=lambda d_: [{"url": "u", "status": 404}],
+                            fetcher=lambda url: PAGE, out_dir=d)
             self.assertTrue((pathlib.Path(d) / "example.json").exists())
         self.assertEqual(g["claims"][0]["basis"], "documented")
         self.assertIn("Evidence check: 0/1 quotes found in retrieved pages", log)
+        # the repair message reached the model as a function_call_output for the rejected call
+        outs = [i for i in sent[-1]["input"] if i.get("type") == "function_call_output" and i["call_id"] == "s1"]
+        self.assertTrue(outs and "failed the quote check" in outs[0]["output"])
 
 class Library(unittest.TestCase):
     def test_every_guide_is_well_formed(self):
@@ -57,31 +64,34 @@ class Library(unittest.TestCase):
                 if c["basis"] in ("documented", "reported"): self.assertTrue(c["url"].startswith("https://") and c["quote"], f"{f.name} {c['id']}")
 
 class Vercel(unittest.TestCase):
-    def test_function_files_serve_and_require_code(self):
-        import importlib.util, urllib.error
-        from unittest import mock
-        spec = importlib.util.spec_from_file_location("fn", ROOT / "api" / "generate.py"); fn = importlib.util.module_from_spec(spec); spec.loader.exec_module(fn)
-        s = ThreadingHTTPServer(("127.0.0.1", 0), fn.handler); threading.Thread(target=s.serve_forever, daemon=True).start()
-        o = urllib.request.build_opener(urllib.request.ProxyHandler({})); base = f"http://127.0.0.1:{s.server_port}"
-        with mock.patch.object(server, "SERVERLESS", True), mock.patch.object(server, "ACCESS_CODE", ""), mock.patch.dict("os.environ", {"VERCEL_OIDC_TOKEN": "placeholder"}):
-            self.assertFalse(json.load(o.open(base + "/api/health"))["live"])
-            with self.assertRaises(urllib.error.HTTPError) as e: o.open(urllib.request.Request(base + "/api/generate", data=b'{"query":"Figma"}'))
-            self.assertEqual(e.exception.code, 503); e.exception.close()
-        self.assertGreaterEqual(len(json.load(o.open(base + "/api/guides"))), 6)
-        s.shutdown(); s.server_close()
+    def test_function_serves_free_research(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("fn", ROOT / "api" / "generate.py")
+        fn = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(fn)
+        s = ThreadingHTTPServer(("127.0.0.1", 0), fn.handler)
+        threading.Thread(target=s.serve_forever, daemon=True).start()
+        try:
+            opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+            base = f"http://127.0.0.1:{s.server_port}"
+            health = json.load(opener.open(base + "/api/health"))
+            self.assertTrue(health["live"])
+            self.assertFalse(health["needs_code"])
+            self.assertGreaterEqual(len(json.load(opener.open(base + "/api/guides"))), 6)
+        finally:
+            s.shutdown()
+            s.server_close()
 
 class Safety(unittest.TestCase):
     def test_probe_refuses_private(self):
         for u in ("https://127.0.0.1/x", "http://example.com/x", "https://169.254.169.254/"):
             with self.assertRaises(ValueError): assert_public(u)
     def test_server_streams_and_guards(self):
-        from unittest import mock
         class T(server.H): run = staticmethod(lambda q, emit: (emit("working"), {"slug": "x", "name": q})[1])
         s = ThreadingHTTPServer(("127.0.0.1", 0), T); threading.Thread(target=s.serve_forever, daemon=True).start()
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         base = f"http://127.0.0.1:{s.server_port}"
-        with mock.patch.dict("os.environ", {"AI_GATEWAY_API_KEY": "placeholder"}):
-            out = opener.open(urllib.request.Request(base + "/api/generate", data=b'{"query":"Figma"}')).read().decode().splitlines()
+        out = opener.open(urllib.request.Request(base + "/api/generate", data=b'{"query":"Figma"}')).read().decode().splitlines()
         self.assertEqual([json.loads(l)["type"] for l in out], ["progress", "guide"])
         with self.assertRaises(urllib.error.HTTPError): opener.open(urllib.request.Request(base + "/api/generate", data=b"{}"))
         s.shutdown(); s.server_close()

@@ -35,6 +35,8 @@ stop that?**"
   for the main use. These are judgement calls (LinkedIn's self-serve sign-in and posting are open).
 - No dependencies beyond Python 3.10+.
 
+Render serves public documentation research from the `render-free` branch. The optional OpenAI investigator is a separate command-line tool. [Open the Render app](https://oauthenticate.onrender.com/).
+
 ## Run it
 
 ```bash
@@ -98,7 +100,7 @@ cp .env.example .env                           # local Vercel OIDC or AI Gateway
 vercel link                                    # link this checkout to the Vercel project
 vercel env pull .env                           # local OIDC token; refresh periodically
 python -m agent.server                         # http://localhost:8000, submit any app
-python -m agent.investigate "Figma"            # or from the terminal
+python -m agent.investigate "Figma"            # optional CLI, requires OPENAI_API_KEY
 python -m agent.batch --limit 5                # work through apps/backlog.txt toward 100
 ```
 
