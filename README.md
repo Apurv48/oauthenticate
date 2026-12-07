@@ -3,7 +3,7 @@
 Look up an app, get a shareable guide to taking **your own** provider OAuth app from "works for me" to
 "works for my users": difficulty, hands-on effort, calendar wait, blockers, and which steps an agent can do.
 
-- Hosted page: https://claude.ai/artifact/GT1Lq7LEKdNFzimuo3uN1f (private: the owner's current plan does not allow sharing it more widely, so use the repository to review)
+- [Open OAuth Launch Guides](https://oauthenticate.vercel.app/)
 - Library: GitHub, Slack, Gmail, Zoom, LinkedIn, Reddit (`guides/*.json`)
 - Evidence log: [docs/VERIFICATION.md](docs/VERIFICATION.md)
 
@@ -49,6 +49,8 @@ python -m agent.server                         # http://localhost:8000
 The website runs on Python’s standard library. The public form requires no model key, search account, billing setup or access code. Existing library entries open their curated guides. For a fresh lookup, enter a provider name, website or full OAuth documentation URL.
 
 The server starts from known provider URLs or a unique matching Wikidata entry with an official website. It looks for documentation links, `llms.txt` and XML sitemaps on that site, then extracts passages for registration, redirects and scopes, who can install, and approval wait. Each match links to the fetched page. Missing details stay marked for follow-up. This is text extraction with keyword rules. A match does not establish that the passage applies to every app type.
+
+To enable optional Tavily discovery, set `TAVILY_API_KEY` in the server environment. On Vercel, add the key to the Production environment and redeploy. Keep pay-as-you-go disabled in your Tavily account for free-tier use. When direct lookup leaves questions open, the server makes at most one basic search per investigation, restricted to the provider domain. It fetches candidate pages and checks passages before citing them. The checklist still works if the key is missing or Tavily is unavailable.
 
 Import the repo into Vercel from its root or run the Python server locally. The hosted request is bounded by a 60-second function limit. JavaScript-only docs, large indexes, ambiguous names and docs hosted on another domain can require a direct provider documentation URL. Use Copy share link or Download .md to keep the result. `MAX_PER_HOUR` limits requests per running process.
 
