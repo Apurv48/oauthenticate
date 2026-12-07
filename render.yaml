@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: oauthenticate
+    runtime: python
+    plan: free
+    branch: render-free
+    buildCommand: python -m compileall -q agent
+    startCommand: python -u -m agent.server
+    healthCheckPath: /api/health
