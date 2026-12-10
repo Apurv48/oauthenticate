@@ -73,7 +73,7 @@ const arr=x=>Array.isArray(x)?x:[];
 const safeUrl=u=>typeof u==='string'&&u.startsWith('https://')?u:null;
 const officialDocLinks=g=>{const domains=arr(g.official_domains).map(x=>String(x).toLowerCase());return arr(g.official_docs).filter(u=>{try{const p=new URL(u);return p.protocol==='https:'&&domains.some(d=>p.hostname.toLowerCase()===d||p.hostname.toLowerCase().endsWith('.'+d))}catch{return false}})};
 const link=(u,t)=>safeUrl(u)?h('a',{href:u,target:'_blank',rel:'noopener'},t||u):h('span',{},t||u||'');
-const level=l=>{if(l==='unassessed')return h('span',{class:'small mut'},'Not assessed');const k=['easy','moderate','hard','gated'].includes(l)?l:'gated';return h('span',{class:'level '+k},k)};
+const level=l=>{if(l==='insufficient')return h('span',{class:'small mut'},'Launch difficulty unresolved');if(l==='unassessed')return h('span',{class:'small mut'},'Not assessed');const k=['easy','moderate','hard','gated'].includes(l)?l:'gated';return h('span',{class:'level '+k},k)};
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))||{}}catch{return{}}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 const slugify=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60)||'app';
 const BASIS={documented:'provider docs',reported:'third party',observed:'observed',estimate:'our estimate',unverified:'not verified'};
@@ -92,10 +92,11 @@ function index(){
  h('p',{},'Bracketed tags open the evidence. A matched quote shows the sentence exists on the page. It does not prove our reading of it, and nobody here created a provider account.')));
 }
 function md(g){
- g=expandResearch(g);
+ g=assessResearch(expandResearch(g));
 
  const v=g.verdict||{},C=Object.fromEntries(arr(g.claims).map(c=>[c.id,c])),ref=x=>arr(x).length?' ['+x.join(', ')+']':'';
  let o=[`# ${g.name}: OAuth app launch guide`,'',g.draft?'> UNVERIFIED DRAFT from model memory. Check every statement.\n':'',`Investigated ${g.investigated_at||'?'} (${g.method||''})`,'',`**Difficulty: ${v.level}.** ${v.headline||''}`,'',`- Before review: ${v.who_can_connect_without_review||'?'}`,`- Hands-on: ${v.hands_on||'?'}`,`- Wait: ${v.calendar_wait||'?'}`,`- Cost: ${v.cost||'?'}`,`- Confidence: ${v.confidence||'?'}`,'',g.own_app_advice?'## Do you need your own app yet?\n'+g.own_app_advice+'\n':''];
+ if(g.assessment)o.push('## Guide assessment',g.assessment.coverage,g.assessment.rationale+ref(g.assessment.claims),...g.assessment.gaps.map(t=>'- Still to verify: '+t),'');
  const official=officialDocLinks(g);o.push('','## Official provider documentation');if(official.length)for(const u of official)o.push('- '+u);else o.push('- MISSING: this guide has no official provider documentation linked on a declared provider domain.');
  for(const m of arr(g.milestones)){o.push(`## ${m.title}${m.optional?' (optional)':''}`,`Unlocks: ${m.unlocks}. Hands-on: ${m.hands_on}. Wait: ${m.wait}.`,'');for(const s of arr(m.steps))o.push(`- [ ] **(${s.actor}) ${s.title}** ${s.detail||''}${ref(s.claims)}`);o.push('')}
  o.push('## Requirements');for(const r of arr(g.requirements))o.push(`- ${r.item} (for ${r.needed_for})${ref(r.claims)}`);
@@ -165,8 +166,25 @@ function expandResearch(g){
   blockers:missing.map(s=>({symptom:s.title+' is unverified',what_to_do:s.title==='Approval wait'?'Check the provider’s review policy for your distribution model. If timing is unpublished, request a timeline before committing to a launch date.':s.detail+' Ask the provider to confirm the rule for your intended users and scopes.'})),
   gotchas:[],unknowns:[...new Set([...arr(g.unknowns),'Hands-on effort and cost have not been verified.'])]};
 }
+function assessResearch(g){
+ if(g.kind!=='research-guide')return g;
+ const official=new Set(officialDocLinks(g));
+ const verified=arr(g.claims).filter(c=>c.basis==='documented'&&official.has(c.url)&&/quote matched|quote and URL found/.test(c.checked?.result||''));
+ const byId=new Map(verified.map(c=>[c.id,c]));
+ const steps=arr(g.milestones).flatMap(m=>arr(m.steps));
+ const covered=steps.filter(s=>arr(s.claims).some(id=>byId.has(id)));
+ const gaps=steps.filter(s=>!covered.includes(s)).map(s=>s.title);
+ const reviewRule=verified.find(c=>/\b(?:must (?:pass|undergo|complete) (?:app |security )?review|(?:app review|security assessment) is mandatory)\b/i.test(c.text)&&!/\b(if|unless|not|only)\b/i.test(c.text));
+ const selfServe=verified.find(c=>/\b(?:no (?:app |provider )?review is required|(?:app |provider )?review is not required)\b/i.test(c.text)&&!/\b(if|unless|only|internal|testing|sandbox)\b/i.test(c.text));
+ let level='unassessed';
+ let rationale='The cited passages do not establish the production approval path for this use case.';
+ if(reviewRule&&!selfServe){level='hard';rationale='A cited requirement calls for mandatory review. Check which permissions and users it applies to before scheduling launch.';}
+ if(selfServe&&!reviewRule&&steps.length>=3&&steps.slice(0,3).every(s=>covered.includes(s))){level='easy';rationale='The cited pages cover setup and installation and explicitly waive review for the documented flow.';}
+ const assessment={coverage:covered.length+' of '+steps.length+' setup and launch topics have a checked provider passage.',rationale,gaps,claims:[reviewRule,selfServe].filter(Boolean).map(c=>c.id)};
+ return {...g,assessment,verdict:{...g.verdict,level,confidence:gaps.length?'Partial documentation coverage; authenticated setup untested':'Documentation coverage only; authenticated setup untested'}};
+}
 function guide(g){
- g=expandResearch(g);
+ g=assessResearch(expandResearch(g));
  const v=g.verdict||{},C=Object.fromEntries(arr(g.claims).map(c=>[c.id,c])),officialDocs=officialDocLinks(g),officialDocChecked=hasVerifiedOfficialDocs(g),key='olg:'+g.slug,done=store.get(key);
  const cites=ids=>arr(ids).filter(i=>C[i]).map(i=>h('button',{type:'button',class:'cite '+C[i].basis,title:BASIS[C[i].basis]||'',onclick:()=>{const e=$('ev-'+i);$('evidence').open=true;e.scrollIntoView({block:'center'});e.classList.add('flash');setTimeout(()=>e.classList.remove('flash'),1600)}},i));
  const all=arr(g.milestones).flatMap(m=>arr(m.steps)),count=a=>all.filter(s=>s.actor===a).length;
@@ -177,7 +195,8 @@ function guide(g){
  h('p',{},h('a',{href:'#library',onclick:e=>{e.preventDefault();open_('')}},'← All guides')),
  g.draft?h('div',{class:'panel warn'},h('b',{},'Unverified draft. '),'Written from model memory with no web access. Use it as a list of things to check, not as a guide.'):null,
  !officialDocs.length?h('div',{class:'panel warn'},h('b',{},'Incomplete: '),'No official provider OAuth documentation is linked. This guide is not ready to rely on or share.'):h('p',{class:'small mut'},officialDocChecked?'Official provider docs linked and a source quote was checked.':'Official provider docs are linked; this guide does not yet have a checked provider quote.'),
- h('div',{class:'panel'},h('div',{class:'row'},h('h2',{style:'margin:0'},g.name),level(v.level)),next,h('p',{style:'font-size:17px'},v.headline||''),
+ h('div',{class:'panel'},h('div',{class:'row'},h('h2',{style:'margin:0'},g.name),level(g.assessment&&v.level==='unassessed'?'insufficient':v.level)),next,h('p',{style:'font-size:17px'},v.headline||''),
+  g.assessment?h('section',{},h('h3',{},'Guide assessment'),h('p',{},g.assessment.coverage),h('p',{},g.assessment.rationale,cites(g.assessment.claims)),g.assessment.gaps.length?h('ul',{},g.assessment.gaps.map(t=>h('li',{},'Still to verify: '+t))):null):null,
   h('dl',{class:'facts'},[['Who can connect before review',v.who_can_connect_without_review],['Your hands-on time',v.hands_on],['Calendar wait',v.calendar_wait],['Cost',v.cost],['Confidence',v.confidence],['Division of work',`${count('agent')} agent steps, ${count('you')} yours, ${count('provider')} waiting`]].map(([k,x])=>h('div',{},h('dt',{},k),h('dd',{},x||'unknown')))),
   h('div',{class:'row'},h('button',{onclick:e=>share(g,e.target)},'Copy share link'),h('button',{onclick:e=>copy(md(g),e.target)},'Copy as Markdown'),h('button',{onclick:()=>save(g)},'Download .md'),h('button',{onclick:e=>copy(handoff(g),e.target)},'Copy agent handoff'),officialDocs.map((u,i)=>link(u,officialDocs.length===1?'Official OAuth docs':'Official docs '+(i+1))),safeUrl(g.developer_portal)?link(g.developer_portal,'Developer portal'):null),
   h('p',{class:'small mut'},`Investigated ${g.investigated_at||'?'} · ${g.method||''} · evidence: ${Object.entries(basisCount).map(([k,n])=>n+' '+(BASIS[k]||k)).join(', ')}${checked?' · '+checked+' with a recorded quote check':''}`)),

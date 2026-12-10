@@ -70,7 +70,7 @@ def fetch_public(url, deadline):
 TOPICS = [
     ("Register the app", r"(?=.*\b(app|application|client|integration)\b)(?=.*\b(create|register|registration|configure|client id)\b)",
      "Find the provider’s OAuth app registration instructions."),
-    ("Configure redirects and scopes", r"\b(redirect (uri|url)|callback url|requested scopes?|required scopes?)\b",
+    ("Configure redirects and scopes", r"\b(redirect[ _]?(uri|url)|callback url|requested scopes?|required scopes?|permissions you need)\b",
      "Confirm the redirect URL and the permissions your integration needs."),
     ("Who can install", r"(?=.*\b(install\w*|authoriz(?:e|ing)|connect)\b)(?=.*\b(admin\w*|owners?|super admins?|only users|any user|users? (?:can|must)|installation permissions?)\b)",
      "Confirm which users can install your app before it is reviewed."),
@@ -115,8 +115,8 @@ def unpack(url, raw):
     # Markdown indices and XML sitemaps only provide links for discovery.
     links = re.findall(r"\[[^\]\n]*\]\(([^)\s]+)", raw)
     links.extend(html.unescape(x.strip()) for x in re.findall(r"<loc>\s*([^<]+)</loc>", raw, re.I))
-    plain = re.sub(r"\[([^]]+)\]\([^)]+\)", r"\1", raw)
-    return re.sub(r"[*\x60_]", "", plain), links
+    plain = html.unescape(re.sub(r"\[([^]]+)\]\([^)]+\)", r"\1", raw))
+    return re.sub(r"[*\x60]", "", plain), links
 
 
 def provider(query, deadline):
@@ -208,7 +208,7 @@ def discover(query, emit, fetch):
         except ERRORS:
             continue
         index = urlsplit(final).path.lower().endswith((".xml","llms.txt","llms-full.txt"))
-        if not index and (DOC_WORDS.search(content) or (pages and RANK.search(final))) and any(excerpt(content, pat) for _,pat,_ in TOPICS):
+        if not index and (DOC_WORDS.search(content) or (RANK.search(final) and (pages or re.search(r"access token", content, re.I)))) and any(excerpt(content, pat) for _,pat,_ in TOPICS):
             pages[final] = content
             emit("Read provider documentation: " + final)
         ranked = []
