@@ -93,7 +93,7 @@ function index(){
  h('p',{},'Bracketed tags open the evidence. A matched quote shows the sentence exists on the page. It does not prove our reading of it, and nobody here created a provider account.')));
 }
 function md(g){
- if(g.kind==='docs-checklist'){const lines=['# '+g.name+' OAuth checklist','','Checked '+g.investigated_at+' · '+g.method,''];for(const m of arr(g.milestones))for(const s of arr(m.steps)){lines.push('## '+s.title,s.detail);const c=arr(g.claims).find(c=>arr(s.claims).includes(c.id));if(c)lines.push(c.url);lines.push('')}return lines.join('\n')}
+ g=expandResearch(g);
 
  const v=g.verdict||{},C=Object.fromEntries(arr(g.claims).map(c=>[c.id,c])),ref=x=>arr(x).length?' ['+x.join(', ')+']':'';
  let o=[`# ${g.name}: OAuth app launch guide`,'',g.draft?'> UNVERIFIED DRAFT from model memory. Check every statement.\n':'',`Investigated ${g.investigated_at||'?'} (${g.method||''})`,'',`**Difficulty: ${v.level}.** ${v.headline||''}`,'',`- Before review: ${v.who_can_connect_without_review||'?'}`,`- Hands-on: ${v.hands_on||'?'}`,`- Wait: ${v.calendar_wait||'?'}`,`- Cost: ${v.cost||'?'}`,`- Confidence: ${v.confidence||'?'}`,'',g.own_app_advice?'## Do you need your own app yet?\n'+g.own_app_advice+'\n':''];
@@ -141,18 +141,33 @@ function handoff(g){
 let dl=null;
 async function copy(text,btn){try{await navigator.clipboard.writeText(text);btn.textContent='Copied'}catch{const p=h('pre',{},text);btn.parentElement.after(p);const r=document.createRange();r.selectNodeContents(p);getSelection().removeAllRanges();getSelection().addRange(r);btn.textContent='Select and copy below'}}
 async function save(g){const filename=g.slug+'-oauth-guide.md',data=md(g);if(dl){try{await dl.save({filename,data})}catch{}}else{const a=h('a',{href:URL.createObjectURL(new Blob([data],{type:'text/markdown'})),download:filename});a.click()}}
-function checklist(g){
+// Older shared links and the live endpoint both carry evidence rows.
+function expandResearch(g){
+ if(g.kind!=='docs-checklist')return g;
  const rows=arr(g.milestones).flatMap(m=>arr(m.steps));
- return h('article',{},h('p',{},h('a',{href:'#library',onclick:e=>{e.preventDefault();open_('')}},'← All guides')),h('h2',{},g.name+' OAuth checklist'),
- h('section',{class:'panel'},h('h3',{},'Your next action'),h('p',{},'Open the registration instructions and confirm that the provider supports your intended audience and permissions.'),link(officialDocLinks(g)[0],'Open official setup docs')),
- h('dl',{class:'facts'},h('div',{},h('dt',{},'Active setup effort'),h('dd',{},'Unverified. Time the first test connection before estimating rollout.')),h('div',{},h('dt',{},'Provider approval wait'),h('dd',{},g.verdict?.calendar_wait||'Unverified'))),
- h('p',{class:'small mut'},'Checked '+g.investigated_at+' · '+g.method),
- rows.map(s=>{const c=arr(g.claims).find(c=>arr(s.claims).includes(c.id));return h('section',{class:'panel'},h('h3',{},s.title),h(c?'blockquote':'p',{},s.detail),c?link(c.url,'Open provider documentation'):null)}),
- h('div',{class:'row'},h('button',{onclick:e=>share(g,e.target)},'Copy share link'),h('button',{onclick:e=>copy(md(g),e.target)},'Copy as Markdown'),h('button',{onclick:()=>save(g)},'Download .md')),
- h('p',{class:'small mut'},'Based on public documentation. No provider setup or approval was attempted.'));
+ const evidence=rows.filter(s=>arr(s.claims).length);
+ const missing=rows.filter(s=>!arr(s.claims).length);
+ const effort='Unverified. Time a first test connection to estimate the work.';
+ const wait=g.verdict?.calendar_wait||'No approval duration verified.';
+ const actions={
+  'Register the app':'Open the provider’s registration instructions and create the OAuth client',
+  'Configure redirects and scopes':'Register your callback URL and choose the minimum permissions',
+  'Who can install':'Confirm who can install the app before inviting pilot users',
+  'Approval wait':'Check the review requirement and lead time for your launch'
+ };
+ const steps=rows.map(s=>({...s,title:actions[s.title]||s.title}));
+ const milestones=[
+  {title:'Register and configure',unlocks:'A client ready for a test connection',hands_on:effort,wait:'Registration wait unverified',steps:steps.slice(0,2)},
+  {title:'Check pilot and launch access',unlocks:'A decision about inviting external users',hands_on:'Unverified',wait,steps:steps.slice(2)}
+ ].filter(m=>m.steps.length);
+ return {...g,kind:'research-guide',milestones,
+  verdict:{...g.verdict,headline:'Setup and launch guidance from the provider pages listed below.',hands_on:effort,calendar_wait:wait,cost:'Unverified',confidence:'Verified passages; authenticated setup untested'},
+  requirements:evidence.slice(0,2).filter(s=>s.title==='Register the app'||s.title==='Configure redirects and scopes').map(s=>({item:s.detail,needed_for:s.title,claims:s.claims})),
+  blockers:missing.map(s=>({symptom:s.title+' is unverified',what_to_do:s.title==='Approval wait'?'Check the provider’s review policy for your distribution model. If timing is unpublished, request a timeline before committing to a launch date.':s.detail+' Ask the provider to confirm the rule for your intended users and scopes.'})),
+  gotchas:[],unknowns:[...new Set([...arr(g.unknowns),'Hands-on effort and cost have not been verified.'])]};
 }
 function guide(g){
- if(g.kind==='docs-checklist')return checklist(g);
+ g=expandResearch(g);
  const v=g.verdict||{},C=Object.fromEntries(arr(g.claims).map(c=>[c.id,c])),officialDocs=officialDocLinks(g),officialDocChecked=hasVerifiedOfficialDocs(g),key='olg:'+g.slug,done=store.get(key);
  const cites=ids=>arr(ids).filter(i=>C[i]).map(i=>h('button',{type:'button',class:'cite '+C[i].basis,title:BASIS[C[i].basis]||'',onclick:()=>{const e=$('ev-'+i);$('evidence').open=true;e.scrollIntoView({block:'center'});e.classList.add('flash');setTimeout(()=>e.classList.remove('flash'),1600)}},i));
  const all=arr(g.milestones).flatMap(m=>arr(m.steps)),count=a=>all.filter(s=>s.actor===a).length;
@@ -170,10 +185,10 @@ function guide(g){
  g.own_app_advice?[h('h2',{},'Do you need your own app yet?'),h('p',{},g.own_app_advice)]:null,
  h('h2',{},'Route to your users'),
  h('ol',{class:'route'},arr(g.milestones).map((m,i)=>h('li',{class:'stage'},h('h3',{},m.title+(m.optional?' (optional)':'')),h('p',{class:'unlock'},'Unlocks ',h('b',{},m.unlocks||'')),h('p',{class:'small mut'},`Hands-on: ${m.hands_on||'?'} · Wait: ${m.wait||'?'}`),
-  arr(m.steps).map((s,j)=>h('div',{class:'step'},h('input',{type:'checkbox',id:`s-${i}-${j}`,'aria-label':'Done: '+s.title,checked:!!done[i+'.'+j],onchange:e=>{done[i+'.'+j]=e.target.checked;store.set(key,done);sync()}}),h('div',{},h('span',{class:'who '+(['agent','you','provider'].includes(s.actor)?s.actor:'you')},s.actor),h('b',{},s.title),cites(s.claims),h('div',{},s.detail||''))))))),
- h('h2',{},'Gotchas'),h('div',{class:'panel'},arr(g.gotchas).map(x=>h('p',{},h('b',{},x.title+'. '),x.detail,cites(x.claims)))),
- h('h2',{},'Requirements checklist'),h('ul',{class:'plain'},arr(g.requirements).map(r=>h('li',{},r.item,h('span',{class:'mut'},' for '+r.needed_for),cites(r.claims)))),
- h('h2',{},'If you are blocked'),arr(g.blockers).map(b=>h('details',{class:'panel',style:'margin-bottom:8px'},h('summary',{},b.symptom),h('p',{},b.what_to_do),b.email?[h('p',{class:'small'},'To: '+(b.email.to||'')+' · Subject: '+(b.email.subject||'')),h('pre',{},b.email.body||''),h('button',{onclick:e=>copy(`Subject: ${b.email.subject}\n\n${b.email.body}`,e.target)},'Copy message')]:null)),
+  arr(m.steps).map((s,j)=>h('div',{class:'step'},h('input',{type:'checkbox',id:`s-${i}-${j}`,'aria-label':'Done: '+s.title,checked:!!done[i+'.'+j],onchange:e=>{done[i+'.'+j]=e.target.checked;store.set(key,done);sync()}}),h('div',{},h('span',{class:'who '+(['agent','you','provider'].includes(s.actor)?s.actor:'you')},s.actor),h('b',{},s.title),cites(s.claims),h('div',{},s.detail||''),g.kind==='research-guide'?arr(s.claims).map(id=>C[id]?.url?link(C[id].url,'Open official documentation'):null):null)))))),
+ arr(g.gotchas).length?h('h2',{},'Gotchas'):null,arr(g.gotchas).length?h('div',{class:'panel'},arr(g.gotchas).map(x=>h('p',{},h('b',{},x.title+'. '),x.detail,cites(x.claims)))):null,
+ arr(g.requirements).length?h('h2',{},'Requirements checklist'):null,h('ul',{class:'plain'},arr(g.requirements).map(r=>h('li',{},r.item,h('span',{class:'mut'},' for '+r.needed_for),cites(r.claims)))),
+ h('h2',{},'If you are blocked'),!arr(g.blockers).length?h('p',{},'Open the cited setup or review instructions and confirm any unresolved requirements with the provider.'):null,arr(g.blockers).map(b=>h('details',{class:'panel',style:'margin-bottom:8px'},h('summary',{},b.symptom),h('p',{},b.what_to_do),b.email?[h('p',{class:'small'},'To: '+(b.email.to||'')+' · Subject: '+(b.email.subject||'')),h('pre',{},b.email.body||''),h('button',{onclick:e=>copy(`Subject: ${b.email.subject}\n\n${b.email.body}`,e.target)},'Copy message')]:null)),
  h('h2',{},'Not established'),h('ul',{class:'plain'},arr(g.unknowns).map(u=>h('li',{},u))),
  h('h2',{},'What was tried'),arr(g.tests).length?h('ul',{class:'plain'},g.tests.map(t=>h('li',{},h('b',{},t.what+': '),t.result))):h('p',{class:'mut'},'No setup attempt or live probe for this app. Everything here comes from reading sources.'),
  h('details',{id:'evidence'},h('summary',{},h('b',{},'Evidence ('+Object.keys(C).length+' claims)')),Object.values(C).map(c=>h('div',{class:'ev',id:'ev-'+c.id},h('b',{},c.id+' · '+(BASIS[c.basis]||c.basis)),h('div',{},c.text),c.quote?h('blockquote',{},'“'+c.quote+'”'):null,c.url?h('div',{},link(c.url)):null,c.checked?h('div',{class:'mut'},'Check'+(c.checked.on?' '+c.checked.on:'')+': '+c.checked.result):null,c.note?h('div',{class:'mut'},c.note):null))));
@@ -232,7 +247,7 @@ async function viaServer(query){
 }
 async function run(query,fn){
  ctl=new AbortController();$('go').disabled=true;$('stop').hidden=false;$('log').replaceChildren();
- try{const g=await fn(query);guides.set(g.slug,g);log('Done.');open_(g.slug);
+ try{const g=expandResearch(await fn(query));guides.set(g.slug,g);log('Done.');open_(g.slug);
   if(caps.db&&!caps.server){try{await caps.db.collection('guides').doc(g.slug).set({json:JSON.stringify(g)});log('Saved to the shared library; this link plus #'+g.slug+' opens it.')}catch{log('Not saved to the shared library. Use Copy or Download to share it.')}}}
  catch(e){if(e.code!=='cancelled'){log('Stopped: '+(e.message||e.code||'unknown error'));if((e.fallback||fn===viaConnector)&&caps.sample)$('log').append(h('button',{type:'button',onclick:()=>run(query,draft)},'Write an unverified draft instead'))}}
  finally{$('go').disabled=false;$('stop').hidden=true}
@@ -241,7 +256,7 @@ $('stop').onclick=()=>ctl?.abort();
 $('ask').onsubmit=e=>{e.preventDefault();const q=$('q').value.trim();if(!q)return;
  const k=slugify(q.replace(/^https?:\/\/(www\.)?/,'').replace(/\/.*$/,'').replace(/\.(com|us|io|so|org)$/,''));
  const hit=[...guides.values()].find(g=>g.slug===k||slugify(g.name)===k||g.slug===slugify(q));
- if(hit&&!/^https?:\/\/[^/]+\/.+/i.test(q)){open_(hit.slug);return}
+ if(hit&&!/^(?:https?:\/\/)?[^/]+\/.+/i.test(q)){open_(hit.slug);return}
  if(caps.server)run(q,viaServer);else if(caps.sample&&caps.mcp)run(q,viaConnector);else if(caps.sample)run(q,draft);
  else{$('log').hidden=false;$('log').replaceChildren(h('div',{},$('mode').textContent+' To investigate on your own machine: python -m agent.investigate "'+q+'"'))}};
 async function boot(){

@@ -144,6 +144,9 @@ def provider(query, deadline):
     domain = (parsed.hostname or "").removeprefix("www.")
     if parsed.scheme != "https" or "." not in domain or not re.fullmatch(r"[a-z0-9.-]+", domain):
         raise ValueError("Enter a public HTTPS provider website or OAuth documentation URL.")
+    for name, (official, _) in SITES.items():
+        if domain == official or domain.endswith('.' + official):
+            return {'hubspot': 'HubSpot'}.get(name, name.title()), official, [url]
     return domain, domain, [url]
 
 
