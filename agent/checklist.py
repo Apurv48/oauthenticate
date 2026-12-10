@@ -72,9 +72,9 @@ TOPICS = [
      "Find the provider’s OAuth app registration instructions."),
     ("Configure redirects and scopes", r"\b(redirect[ _]?(uri|url)|callback url|requested scopes?|required scopes?|permissions you need)\b",
      "Confirm the redirect URL and the permissions your integration needs."),
-    ("Who can install", r"(?=.*\b(install\w*|authoriz(?:e|ing)|connect)\b)(?=.*\b(admin\w*|owners?|super admins?|only users|any user|users? (?:can|must)|installation permissions?)\b)",
+    ("Who can install", r"(?=.*\b(install\w*|authoriz(?:e|ing))\b)(?=.*\b(admin\w*|owners?|super admins?|only users|any user|users? (?:can|must)|installation permissions?)\b)",
      "Confirm which users can install your app before it is reviewed."),
-    ("Approval wait", r"(?=.*\b(review|approval|verification|certification)\b)(?=.*\b(days?|weeks?|months?|hours?|business days?)\b)",
+    ("Approval wait", r"(?=.*\b(review|approval|verification|certification)\b)(?=.*\b(takes?|typically takes?|completed within|allow up to|processed within|up to)\b)(?!.*\b(to submit|to apply|to respond|to provide|expires?)\b)(?=.*\b(days?|weeks?|months?|hours?|business days?)\b)",
      "No approval timeline found in the pages checked."),
 ]
 DOC_WORDS = re.compile(r"\boauth(?:\s?2)?\b|authorization code", re.I)
